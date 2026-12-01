@@ -8,10 +8,11 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --bg:#f4f3ef;--bg2:#fff;--bg3:#eceae4;--bg4:#e4e2db;
-  --text:#1c1b18;--text2:#58574f;--text3:#9a9890;
-  --border:#dddbd3;--border2:#c8c6be;
-  --blue:#1a5fa8;--blue-lt:#e8f1fb;--blue-dk:#0d3d6e;
+  /* zelena pastelna tema */
+  --bg:#f1f6f0;--bg2:#fff;--bg3:#e5efe2;--bg4:#d9e7d5;
+  --text:#1c2a1f;--text2:#55665a;--text3:#8fa293;
+  --border:#d3e1cf;--border2:#bccfb6;
+  --blue:#4a8a5c;--blue-lt:#e3f1e6;--blue-dk:#3f7550;
   --green:#2d6b0f;--green-lt:#e8f3df;
   --amber:#7a4a08;--amber-lt:#faebd6;
   --red:#992222;--red-lt:#fbeaea;
@@ -19,7 +20,7 @@
   --sh:0 1px 3px rgba(0,0,0,.08);--sh2:0 4px 16px rgba(0,0,0,.10);
 }
 body{font-family:"Segoe UI",system-ui,sans-serif;font-size:13px;background:var(--bg);color:var(--text);min-height:100vh}
-#ls{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#dce8f5 0%,#f4f3ef 55%,#e8f0e0 100%)}
+#ls{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#d6ecdb 0%,#f1f6f0 55%,#e4f1df 100%)}
 .lc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r3);padding:2.5rem;width:420px;box-shadow:var(--sh2)}
 .lb{display:flex;align-items:center;gap:12px;margin-bottom:1.5rem;padding-bottom:1.5rem;border-bottom:1px solid var(--border)}
 .lbi{width:44px;height:44px;background:var(--blue);border-radius:var(--r2);display:flex;align-items:center;justify-content:center}
@@ -46,6 +47,10 @@ body{font-family:"Segoe UI",system-ui,sans-serif;font-size:13px;background:var(-
 .ni.active{background:var(--blue-lt);color:var(--blue);border-left-color:var(--blue);font-weight:600}
 .ni i{font-size:15px;flex-shrink:0}
 .page{display:none}.page.active{display:block}
+tr.cit-red>td{background:#fff3c4!important;outline:2px solid #e6a700;outline-offset:-2px}
+#cit-panel{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:900;background:#2f5a3b;color:#fff;border-radius:10px;padding:9px 14px;font-size:12.5px;box-shadow:0 4px 16px rgba(0,0,0,.3);display:flex;gap:12px;align-items:center;max-width:94vw}
+#cit-stupci{position:absolute;bottom:calc(100% + 8px);right:0;background:inherit;color:#fff;border-radius:10px;padding:10px 14px;max-height:60vh;overflow:auto;min-width:240px;box-shadow:0 4px 16px rgba(0,0,0,.3)}#cit-stupci label{display:flex!important;gap:8px;align-items:center;justify-content:flex-start!important;text-align:left!important;width:auto!important;margin:0!important;padding:3px 0;cursor:pointer;white-space:nowrap;color:#fff;font-size:12.5px;text-transform:none;letter-spacing:0;font-weight:400}#cit-stupci input{width:auto!important;margin:0!important;flex:none}#cit-panel button{white-space:nowrap}
+#cit-panel b{color:#ffd36b}#cit-panel button{background:rgba(255,255,255,.15);color:#fff;border:none;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:12px}
 .ph{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.25rem;gap:1rem}
 .pt{font-size:16px;font-weight:700}.ps{font-size:12px;color:var(--text2);margin-top:2px}
 .phr{display:flex;gap:8px;flex-shrink:0;align-items:center}
@@ -73,14 +78,14 @@ td{padding:8px 10px;border-bottom:1px solid var(--border);color:var(--text);vert
 tr:last-child td{border-bottom:none}
 tr:hover td{background:var(--bg3)}
 .bdg{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:20px;font-size:10.5px;font-weight:600;white-space:nowrap}
-.bbl{background:var(--blue-lt);color:var(--blue-dk)}.bgr{background:var(--green-lt);color:var(--green)}
+.bbl{background:#e2eef6;color:#2b5d84}.bgr{background:var(--green-lt);color:var(--green)}
 .bam{background:var(--amber-lt);color:var(--amber)}.brd{background:var(--red-lt);color:var(--red)}
 .bgy{background:var(--bg4);color:var(--text2)}
 .fg{margin-bottom:.85rem}
 .fl{display:block;font-size:11.5px;font-weight:600;color:var(--text2);margin-bottom:4px}
 .req{color:var(--red)}
 input,select,textarea{width:100%;padding:7px 10px;border:1px solid var(--border2);border-radius:var(--r);font-size:12.5px;background:var(--bg2);color:var(--text);font-family:inherit;transition:border-color .12s}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 2px rgba(26,95,168,.1)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 2px rgba(74,138,92,.15)}
 input[type=color]{padding:3px;height:32px;cursor:pointer}
 select{cursor:pointer}
 .fr{display:grid;gap:10px}.c2{grid-template-columns:1fr 1fr}.c3{grid-template-columns:1fr 1fr 1fr}.c4{grid-template-columns:1fr 1fr 1fr 1fr}
@@ -88,7 +93,7 @@ select{cursor:pointer}
 .al i{flex-shrink:0}
 .ald{background:var(--red-lt);color:var(--red);border:1px solid #f0c0c0}
 .als{background:var(--green-lt);color:var(--green);border:1px solid #b8dda0}
-.ali{background:var(--blue-lt);color:var(--blue-dk);border:1px solid #b0cce8}
+.ali{background:var(--blue-lt);color:var(--blue-dk);border:1px solid #b5d7bd}
 .mo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.38);z-index:300;align-items:center;justify-content:center;padding:1rem}
 .mo.open{display:flex}
 .md{background:var(--bg2);border-radius:var(--r3);padding:1.5rem;width:540px;max-width:100%;max-height:90vh;overflow-y:auto;box-shadow:var(--sh2);border:1px solid var(--border)}
@@ -304,7 +309,7 @@ select{cursor:pointer}
         <div class="tbav" id="tAv"></div>
         <div><div style="font-weight:600;font-size:12px" id="tN"></div><div style="font-size:10px;opacity:.65" id="tR"></div></div>
       </div>
-      <button class="btb" onclick="openChangePwd()" style="margin-right:6px;background:rgba(255,255,255,.15)"><i class="ti ti-key"></i> Lozinka</button><button class="btb" onclick="doLogout()"><i class="ti ti-logout"></i> Odjava</button>
+      <button class="btb" id="btn-citaj" onclick="citajTablicu()" title="Čitaj tablicu naglas: Enter = sljedeći red, Backspace = prethodni, R = ponovi, Esc = kraj" style="margin-right:6px;background:rgba(255,255,255,.15)"><i class="ti ti-volume"></i></button><button class="btb" onclick="openChangePwd()" style="margin-right:6px;background:rgba(255,255,255,.15)"><i class="ti ti-key"></i> Lozinka</button><button class="btb" onclick="doLogout()"><i class="ti ti-logout"></i> Odjava</button>
     </div>
   </div>
   <div id="sb-config-banner" style="display:none">
@@ -7304,6 +7309,110 @@ async function delDobavljac(id,naziv){
   loadDobavljaci();
 }
 
+// ── Čitanje tablice naglas (Enter = sljedeći red, Backspace = prethodni, R = ponovi, Esc = kraj) ──
+window._cit=null;
+function citGlas(){
+  const v=(window.speechSynthesis?.getVoices()||[]);
+  return v.find(x=>/^hr/i.test(x.lang))||v.find(x=>/croat|hrvat/i.test(x.name))||null;
+}
+function citTablice(){
+  const pg=document.querySelector('.page.active')||document;
+  const vid=[...pg.querySelectorAll('table')].filter(t=>t.offsetParent!==null&&t.querySelector('tbody tr'));
+  // ako je otvoren prozor (modal), čitaj tablicu iz njega
+  const mo=[...document.querySelectorAll('.mo.open table,.mo.show table')].filter(t=>t.offsetParent!==null&&t.querySelector('tbody tr'));
+  const sve=mo.length?mo:vid;
+  return sve.sort((a,b)=>b.querySelectorAll('tbody tr').length-a.querySelectorAll('tbody tr').length)[0]||null;
+}
+function citTekstReda(tab,tr){
+  const hd=[...(tab.querySelector('thead tr:last-child')||tab.querySelector('tr')).children].map(th=>th.innerText.replace(/\s+/g,' ').trim());
+  let i=0; const dijelovi=[];
+  [...tr.children].forEach(td=>{
+    const span=parseInt(td.getAttribute('colspan'))||1; let v='';
+    const inp=td.querySelector('input:not([type=checkbox]),select'); const chk=td.querySelector('input[type=checkbox]');
+    if(inp) v=inp.tagName==='SELECT'?(inp.selectedOptions[0]?.text||''):inp.value; else if(chk) v=chk.checked?'da':''; else v=td.innerText;
+    v=(v||'').replace(/\s+/g,' ').trim();
+    const n=span>1?'':(hd[i]||''); i+=span;
+    const odb=window._cit?.odabir; if(odb&&odb.length&&n&&!odb.includes(n)) return;
+    if(!v||/^[–\-—·]+$/.test(v)||/^#$/.test(n)) return;
+    if(/^\d+\.$/.test(v)&&(!n||/^(#|r\.?\s*br)/i.test(n))) return;
+    v=v.replace(/€/g,' eura').replace(/\bh\b/g,' sati').replace(/%/g,' posto');
+    const nn=citKratice(n);
+    dijelovi.push(nn&&nn.toLowerCase()!==v.toLowerCase()?`${nn}: ${v}`:v);
+  });
+  return dijelovi.join('. ');
+}
+function citKratice(n){
+  let s=' '+(n||'').toLowerCase()+' ';
+  [[/−\s*16,5\s*%/g,'umanjeno za 16,5 posto'],[/\bneopor\.?/g,'neoporezivo'],[/\bopor\.?/g,'oporezivo'],[/\bstim\.\s*/g,'stimulacija '],[/\bkv\.\s*/g,'kvartalni '],
+   [/\bmj\.\s*/g,'mjeseci '],[/\bbr\.\s*/g,'broj '],[/\bpoč\.\s*/g,'početak '],[/\bukup\.\s*/g,'ukupno '],[/\bsat\.\s*/g,'sati '],[/\bdj\.\s*/g,'djelatnik '],[/\s*€\s*/g,' '],[/%/g,' posto'],[/[()]/g,' ']].forEach(([r,z])=>{s=s.replace(r,z);});
+  return s.replace(/\s+/g,' ').trim();
+}
+function citGovori(t){
+  const s=window.speechSynthesis; if(!s) return; s.cancel();
+  const u=new SpeechSynthesisUtterance(t); const g=citGlas(); if(g) u.voice=g; u.lang=g?.lang||'hr-HR'; u.rate=1.0; s.speak(u);
+}
+function citPokazi(){
+  const C=window._cit; if(!C) return;
+  C.redovi.forEach(r=>r.classList.remove('cit-red'));
+  const tr=C.redovi[C.i]; if(!tr) return;
+  tr.classList.add('cit-red'); tr.scrollIntoView({block:'center',behavior:'smooth'});
+  document.getElementById('cit-info').innerHTML=`Red <b>${C.i+1}</b> / ${C.redovi.length}`;
+  citGovori(citTekstReda(C.tab,tr));
+}
+function citajTablicu(){
+  if(window._cit){ citKraj(); return; }
+  if(!window.speechSynthesis){ showToast('Ovaj preglednik ne podržava čitanje naglas','error'); return; }
+  const tab=citTablice(); if(!tab){ showToast('Na ovoj stranici nema tablice za čitanje','info'); return; }
+  const redovi=[...tab.querySelectorAll('tbody tr, tfoot tr')].filter(r=>r.offsetParent!==null&&r.innerText.trim());
+  if(!redovi.length){ showToast('Tablica je prazna','info'); return; }
+  window._cit={tab,redovi,i:0,hd:citZaglavlja(tab)};
+  window._cit.kljuc='cit_stupci:'+(document.querySelector('.page.active')?.id||'')+':'+window._cit.hd.join('|');
+  try{ window._cit.odabir=JSON.parse(localStorage.getItem(window._cit.kljuc)||'null'); }catch(e){ window._cit.odabir=null; }
+  let p=document.getElementById('cit-panel'); if(!p){ p=document.createElement('div'); p.id='cit-panel'; document.body.appendChild(p); }
+  p.innerHTML=`<i class="ti ti-volume"></i> <span id="cit-info"></span><span style="opacity:.8"><b>Enter</b> sljedeći · <b>Backspace</b> prethodni · <b>R</b> ponovi · <b>Esc</b> kraj · klik na red = čitaj taj red</span><button onclick="citStupciOtvori()" title="Odaberite što se čita">☰ Što čitati</button><button onclick="citKraj()">✕</button><div id="cit-stupci" style="display:none"></div>`;
+  p.style.display='flex';
+  if(!citGlas()) setTimeout(()=>{ if(!citGlas()) showToast('Na računalu nije instaliran hrvatski glas – čita se zadanim glasom. Windows: Postavke → Vrijeme i jezik → Jezik i regija → Hrvatski ⋯ → Jezične mogućnosti → Tekst u govor (pa ponovno pokrenite računalo), ili otvorite aplikaciju u Edgeu','info'); },600);
+  citGovori(`Čitam tablicu, ${redovi.length} redaka.`);
+  setTimeout(citPokazi,50);
+}
+function citZaglavlja(tab){
+  return [...(tab.querySelector('thead tr:last-child')||tab.querySelector('tr')).children].map(th=>th.innerText.replace(/\s+/g,' ').trim()).filter(Boolean);
+}
+function citStupciOtvori(){
+  const C=window._cit; if(!C) return; const el=document.getElementById('cit-stupci');
+  if(el.style.display==='block'){ el.style.display='none'; return; }
+  const odb=C.odabir&&C.odabir.length?C.odabir:null;
+  el.innerHTML=`<div style="font-weight:600;margin-bottom:6px">Što da čitam? <span style="font-weight:400;opacity:.75">(pamti se za ovu tablicu)</span></div>`+
+    C.hd.map((h,k)=>`<label><input type="checkbox" data-h="${k}" ${!odb||odb.includes(h)?'checked':''} onchange="citStupciSpremi()"> ${h.replace(/</g,'&lt;')}</label>`).join('')+
+    `<div style="margin-top:8px;display:flex;gap:6px"><button onclick="citStupciSve(true)">Sve</button><button onclick="citStupciSve(false)">Ništa</button><button onclick="document.getElementById('cit-stupci').style.display='none';citPokazi()">✓ Gotovo</button></div>`;
+  el.style.display='block';
+}
+function citStupciSve(da){ document.querySelectorAll('#cit-stupci input[type=checkbox]').forEach(c=>c.checked=da); citStupciSpremi(); }
+function citStupciSpremi(){
+  const C=window._cit; if(!C) return;
+  const sel=[...document.querySelectorAll('#cit-stupci input[type=checkbox]')].filter(c=>c.checked).map(c=>C.hd[+c.dataset.h]);
+  C.odabir=sel.length===C.hd.length?null:sel;
+  try{ if(C.odabir) localStorage.setItem(C.kljuc,JSON.stringify(C.odabir)); else localStorage.removeItem(C.kljuc); }catch(e){}
+}
+document.addEventListener('click',e=>{
+  const C=window._cit; if(!C||e.target.closest('#cit-panel')) return;
+  const tr=e.target.closest('tr'); const k=tr?C.redovi.indexOf(tr):-1;
+  if(k>=0&&!e.target.closest('input,select,button,a,textarea')){ C.i=k; citPokazi(); }
+});
+function citKraj(){
+  const C=window._cit; if(C) C.redovi.forEach(r=>r.classList.remove('cit-red'));
+  window._cit=null; window.speechSynthesis?.cancel(); const p=document.getElementById('cit-panel'); if(p) p.style.display='none';
+}
+document.addEventListener('keydown',e=>{
+  const C=window._cit; if(!C) return;
+  const t=e.target, uPolju=t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);
+  if(e.key==='Escape'){ e.preventDefault(); citKraj(); return; }
+  if(uPolju) return;
+  if(e.key==='Enter'||e.key==='ArrowDown'){ e.preventDefault(); if(C.i<C.redovi.length-1){ C.i++; citPokazi(); } else citGovori('Kraj tablice.'); }
+  else if(e.key==='Backspace'||e.key==='ArrowUp'){ e.preventDefault(); if(C.i>0){ C.i--; citPokazi(); } else citGovori('Prvi red.'); }
+  else if(e.key==='r'||e.key==='R'){ e.preventDefault(); citPokazi(); }
+});
+if(window.speechSynthesis) speechSynthesis.onvoiceschanged=()=>{};
 function openM(id){document.getElementById(id).classList.add("open");}
 function closeM(id){document.getElementById(id).classList.remove("open");}
 let _moDown=null;
