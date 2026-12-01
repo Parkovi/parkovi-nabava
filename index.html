@@ -7343,23 +7343,29 @@ function citTekstReda(tab,tr){
     v=(v||'').replace(/\s+/g,' ').trim();
     const n=span>1?'':(hd[i]||''); i+=span;
     const odb=window._cit?.odabir; if(odb&&odb.length&&n&&!odb.includes(n)) return;
-    if(!v||/^[–\-—·]+$/.test(v)||/^#$/.test(n)) return;
+    if(/^#$/.test(n)) return;
+    if(/^[–\-—·]+$/.test(v)){ if(!n) return; v='nema'; }
+    if(!v) return;
     if(/^\d+\.$/.test(v)&&(!n||/^(#|r\.?\s*br)/i.test(n))) return;
     v=citBrojevi(v);
     const nn=citKratice(n);
-    dijelovi.push(nn&&nn.toLowerCase()!==v.toLowerCase()?`${nn}: ${v}`:v);
+    // za ime djelatnika ne čita naslov stupca – samo ime i prezime
+    const bezNaslova=/^(djelatnik|djelatnica|zaposlenik|ime|prezime|ime i prezime|prezime i ime)$/i.test(nn);
+    dijelovi.push(nn&&!bezNaslova&&nn.toLowerCase()!==v.toLowerCase()?`${nn}: ${v}`:v);
   });
   return dijelovi.join('. ');
 }
 function citKratice(n){
   let s=' '+(n||'').toLowerCase()+' ';
-  [[/−\s*16,5\s*%/g,'umanjeno za 16,5 posto'],[/\bneopor\.?/g,'neoporezivo'],[/\bopor\.?/g,'oporezivo'],[/\bstim\.\s*/g,'stimulacija '],[/\bkv\.\s*/g,'kvartalni '],
+  [[/−\s*16,5\s*%/g,'umanjeno za 16 zarez 5 posto'],[/\b200\/100\b/g,'mjesečni dodatak'],[/\bneopor\.?/g,'neoporezivo'],[/\bopor\.?/g,'oporezivo'],[/\bstim\.\s*/g,'stimulacija '],[/\bkv\.\s*/g,'kvartalni '],
    [/\bmj\.\s*/g,'mjeseci '],[/\bbr\.\s*/g,'broj '],[/\bpoč\.\s*/g,'početak '],[/\bukup\.\s*/g,'ukupno '],[/\bsat\.\s*/g,'sati '],[/\bdj\.\s*/g,'djelatnik '],[/\s*€\s*/g,' '],[/%/g,' posto'],[/[()]/g,' ']].forEach(([r,z])=>{s=s.replace(r,z);});
   return s.replace(/\s+/g,' ').trim();
 }
 function citGovori(t){
   const s=window.speechSynthesis; if(!s) return; s.cancel();
-  const u=new SpeechSynthesisUtterance(t); const g=citGlas(); if(g) u.voice=g; u.lang=g?.lang||'hr-HR'; u.rate=1.0; s.speak(u);
+  // Chrome prekida dugačak govor (~15 s), zato se red čita dio po dio (stupac po stupac)
+  const g=citGlas(); const dijelovi=String(t).split(/\.\s+/).map(x=>x.trim()).filter(Boolean);
+  dijelovi.forEach(d=>{ const u=new SpeechSynthesisUtterance(d); if(g) u.voice=g; u.lang=g?.lang||'hr-HR'; u.rate=1.0; s.speak(u); });
 }
 function citPokazi(){
   const C=window._cit; if(!C) return;
