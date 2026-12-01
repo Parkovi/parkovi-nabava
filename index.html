@@ -7323,6 +7323,16 @@ function citTablice(){
   const sve=mo.length?mo:vid;
   return sve.sort((a,b)=>b.querySelectorAll('tbody tr').length-a.querySelectorAll('tbody tr').length)[0]||null;
 }
+function citBrojevi(v){
+  // iznosi: "1.033,50 €" → "1033 eura i 50 centi", "0,00 €" → "nula eura" (inače glas čita 0,00 kao vrijeme)
+  v=v.replace(/(-?)(\d{1,3}(?:\.\d{3})+|\d+),(\d{1,2})\s*€/g,(m,z,a,c)=>{ a=a.replace(/\./g,''); const e=(+a===0?'nula':a); const ct=+c.padEnd(2,'0');
+    return (z?'minus ':'')+e+' eura'+(ct?' i '+ct+' centi':''); });
+  v=v.replace(/(\d+(?:\.\d{3})*)\s*€/g,(m,a)=>(+a.replace(/\./g,'')===0?'nula':a.replace(/\./g,''))+' eura');
+  v=v.replace(/€/g,' eura');
+  // ostali decimalni brojevi: "7,50" → "7 zarez 5", "0,00" → "nula"
+  v=v.replace(/(\d+(?:\.\d{3})*),(\d+)/g,(m,a,c)=>{ a=a.replace(/\./g,''); c=c.replace(/0+$/,''); return (+a===0&&!c?'nula':a)+(c?' zarez '+c:''); });
+  return v.replace(/(\d)\s*h\b/g,'$1 sati').replace(/\bh\b/g,' sati').replace(/%/g,' posto');
+}
 function citTekstReda(tab,tr){
   const hd=[...(tab.querySelector('thead tr:last-child')||tab.querySelector('tr')).children].map(th=>th.innerText.replace(/\s+/g,' ').trim());
   let i=0; const dijelovi=[];
@@ -7335,7 +7345,7 @@ function citTekstReda(tab,tr){
     const odb=window._cit?.odabir; if(odb&&odb.length&&n&&!odb.includes(n)) return;
     if(!v||/^[–\-—·]+$/.test(v)||/^#$/.test(n)) return;
     if(/^\d+\.$/.test(v)&&(!n||/^(#|r\.?\s*br)/i.test(n))) return;
-    v=v.replace(/€/g,' eura').replace(/\bh\b/g,' sati').replace(/%/g,' posto');
+    v=citBrojevi(v);
     const nn=citKratice(n);
     dijelovi.push(nn&&nn.toLowerCase()!==v.toLowerCase()?`${nn}: ${v}`:v);
   });
