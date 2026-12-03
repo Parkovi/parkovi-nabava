@@ -133,6 +133,8 @@ tr:hover td{background:var(--bg3)}
 .fl{display:block;font-size:11.5px;font-weight:600;color:var(--text2);margin-bottom:4px}
 .req{color:var(--red)}
 input,select,textarea{width:100%;padding:7px 10px;border:1px solid var(--border2);border-radius:var(--r);font-size:12.5px;background:var(--bg2);color:var(--text);font-family:inherit;transition:border-color .12s}
+/* upisani podatak podebljan (prazno polje s placeholderom ostaje obično) */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not(:placeholder-shown),textarea:not(:placeholder-shown){font-weight:700}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 2px rgba(74,138,92,.15)}
 input[type=color]{padding:3px;height:32px;cursor:pointer}
 select{cursor:pointer}
