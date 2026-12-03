@@ -134,7 +134,7 @@ tr:hover td{background:var(--bg3)}
 .req{color:var(--red)}
 input,select,textarea{width:100%;padding:7px 10px;border:1px solid var(--border2);border-radius:var(--r);font-size:12.5px;background:var(--bg2);color:var(--text);font-family:inherit;transition:border-color .12s}
 /* upisani podatak podebljan (prazno polje s placeholderom ostaje obično) */
-input:not([type=checkbox]):not([type=radio]):not([type=range]):not(:placeholder-shown),textarea:not(:placeholder-shown){font-weight:700}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=date]):not([type=month]):not(:placeholder-shown),textarea:not(:placeholder-shown){font-weight:700}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 2px rgba(74,138,92,.15)}
 input[type=color]{padding:3px;height:32px;cursor:pointer}
 select{cursor:pointer}
@@ -2670,8 +2670,8 @@ async function rKor(){
       data.forEach(k=>{
         DB.users.push({
           id:k.id, name:k.name||'–', username:k.id,
-          role:k.uloga_nabava||k.role||'korisnik', access:k.access||'own',
-          jedinice:k.jedinice_ids||[], pjid:k.prim_jed_id,
+          role:k.uloga_nabava||k.role||'korisnik', access:k.access_nabava||k.access||'own',
+          jedinice:k.jedinice_nabava||k.jedinice_ids||[], pjid:k.prim_jed_nabava??k.prim_jed_id,
           aktivan:k.aktivan!==false
         });
       });
@@ -2788,7 +2788,7 @@ async function saveUser(){
         }
         // Update existing korisnik profile in SB
         const{error}=await SB.from('korisnici').update({
-          name, uloga_nabava:role, access, jedinice_ids:jeds, prim_jed_id:pjid
+          name, uloga_nabava:role, access_nabava:access, jedinice_nabava:jeds, prim_jed_nabava:pjid
         }).eq('id',eUs);
         if(error) throw error;
         // E-mail i lozinka – preko sigurne funkcije na serveru
@@ -2801,7 +2801,8 @@ async function saveUser(){
           } }
       } else {
         // Novi korisnik: račun za prijavu i profil napravi sigurna funkcija na serveru
-        await korisniciAdmin({akcija:'kreiraj', email, lozinka:pass, name, uloga_nabava:role, access, jedinice_ids:jeds, prim_jed_id:pjid});
+        const nk=await korisniciAdmin({akcija:'kreiraj', email, lozinka:pass, name, uloga_nabava:role, access, jedinice_ids:jeds, prim_jed_id:pjid});
+        if(nk?.id) await SB.from('korisnici').update({access_nabava:access, jedinice_nabava:jeds, prim_jed_nabava:pjid}).eq('id',nk.id);
         closeM("mo-user");
         await rKor();
         showToast(`✅ Korisnik ${name} napravljen – može se odmah prijaviti (${email})`,'success');
@@ -3987,9 +3988,9 @@ async function loadKorisnikProfile(){
   if(error||!data) return;
   CU.name    = data.name;
   CU.role    = data.uloga_nabava || data.role;
-  CU.access  = data.access;
-  CU.jedinice= data.jedinice_ids||[];
-  CU.pjid    = data.prim_jed_id;
+  CU.access  = data.access_nabava||data.access;
+  CU.jedinice= data.jedinice_nabava||data.jedinice_ids||[];
+  CU.pjid    = data.prim_jed_nabava??data.prim_jed_id;
   document.getElementById('tN').textContent = CU.name;
   document.getElementById('tAv').textContent = CU.name.split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase();
   document.getElementById('tR').textContent = nazivUloge(CU.role);
@@ -4150,10 +4151,10 @@ async function loadAllUsers(){
     const existing = DB.users.find(u=>u.id===k.id);
     if(existing){
       existing.name=k.name; existing.role=k.uloga_nabava||k.role;
-      existing.access=k.access; existing.jedinice=k.jedinice_ids||[];
-      existing.pjid=k.prim_jed_id;
+      existing.access=k.access_nabava||k.access; existing.jedinice=k.jedinice_nabava||k.jedinice_ids||[];
+      existing.pjid=k.prim_jed_nabava??k.prim_jed_id;
     } else {
-      DB.users.push({id:k.id,name:k.name,username:'',password:'',role:k.uloga_nabava||k.role,access:k.access,jedinice:k.jedinice_ids||[],pjid:k.prim_jed_id});
+      DB.users.push({id:k.id,name:k.name,username:'',password:'',role:k.uloga_nabava||k.role,access:k.access_nabava||k.access,jedinice:k.jedinice_nabava||k.jedinice_ids||[],pjid:k.prim_jed_nabava??k.prim_jed_id});
     }
   });
 }
