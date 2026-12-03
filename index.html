@@ -2787,6 +2787,7 @@ async function rKor(){
         ${isUUID?`<button class="btn bsm bs" onclick="openEditUser('${u.id}')"><i class="ti ti-edit"></i> Uredi</button>`:''}
         ${isUUID?`<button class="btn bsm" style="background:#e6a817;color:#fff;border-color:#c8911a;padding:4px 10px" onclick="changeUserEmail('${u.id}','${u._email||''}','${(u.name||'').replace(/'/g,"\\'")}')"><i class="ti ti-mail"></i> Email</button>`:''}
         ${isUUID&&!isMe?`<button class="btn bsm ${u.iskljucen?'bs':'bd'}" title="${u.iskljucen?'Ponovno uključi':'Isključi (ne može se prijaviti)'}" onclick="delUser('${u.id}','${(u.name||'').replace(/'/g,"\\'")}')"><i class="ti ${u.iskljucen?'ti-user-check':'ti-user-off'}"></i></button>`:''}
+        ${isUUID&&!isMe&&u.iskljucen?`<button class="btn bsm bd" title="Trajno obriši korisnika" onclick="obrisiKorisnika('${u.id}','${(u.name||'').replace(/'/g,"\\'")}')"><i class="ti ti-trash"></i> Obriši</button>`:''}
       </div>
     </div>`;
   }).join('');
@@ -2922,6 +2923,12 @@ async function ucitajEmailoveKorisnika(){
 }
 function hEscK(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
+async function obrisiKorisnika(id,name){
+  if(!confirm(`Trajno obrisati korisnika "${name}"?\n\nBrisanje je moguće samo ako korisnik nema nikakvih unosa u aplikacijama (sati, zahtjevnice, narudžbenice, ugovori, dnevnik). Ako ih ima, ostaje samo isključen.\nOvo se ne može vratiti.`)) return;
+  try{ await korisniciAdmin({akcija:'obrisi', id}); DB.users=DB.users.filter(x=>x.id!==id); showToast(`✅ Korisnik ${name} je obrisan`,'success'); }
+  catch(e){ alert(e.message); }
+  rKor();
+}
 async function delUser(id,name){
   const u=DB.users.find(x=>x.id===id);
   const ukljuci=!!u?.iskljucen;
