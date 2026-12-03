@@ -376,21 +376,33 @@ select{cursor:pointer}
   <div class="ab">
     <div class="sb">
       <div class="sg">
-        <div class="sgl">Nabava</div>
+        <div class="sgl">Osnovno</div>
         <div style="padding:0 12px 10px">
           <select id="global-godina-select" onchange="postaviGlobalnuGodinu(this.value)" style="width:100%;font-weight:700;border:1px solid var(--border);border-radius:6px;padding:6px 8px;background:#fff">
           </select>
         </div>
         <div class="ni active" onclick="sP('dashboard')" id="nav-dashboard"><i class="ti ti-layout-dashboard"></i> Pregled</div>
+      </div>
+      <div class="sg nsg" id="nsg-nabava">
+        <div class="sgl">Nabava</div>
         <div class="ni" onclick="sP('zahtjevnice')" id="nav-zahtjevnice"><i class="ti ti-file-description"></i> Zahtjevnice</div>
         <div class="ni" onclick="sP('narudzbenice')" id="nav-narudzbenice"><i class="ti ti-shopping-cart"></i> Narudžbenice</div>
+      </div>
+      <div class="sg nsg" id="nsg-javna">
+        <div class="sgl">Javna i jednostavna nabava</div>
         <div class="ni" onclick="sP('zahtjevi-nabave')" id="nav-zahtjevi-nabave"><i class="ti ti-file-text"></i> Zahtjevi za nabavu</div>
         <div class="ni" onclick="sP('ugovori')" id="nav-ugovori"><i class="ti ti-gavel"></i> Ugovori</div>
         <div class="ni" onclick="sP('odluke')" id="nav-odluke" style="display:none"><i class="ti ti-file-certificate"></i> Interne odluke</div>
-        <div class="ni" onclick="sP('realizacija')" id="nav-realizacija"><i class="ti ti-chart-bar"></i> Realizacija</div>
-        <div class="ni" onclick="sP('dobavljaci')" id="nav-dobavljaci"><i class="ti ti-building-store"></i> Dobavljači</div>
+      </div>
+      <div class="sg nsg" id="nsg-realizacija">
+        <div class="sgl">Realizacija</div>
         <div class="ni" onclick="sP('plan-nabave')" id="nav-plan-nabave"><i class="ti ti-clipboard-list"></i> Plan nabave</div>
         <div class="ni" onclick="sP('registar')" id="nav-registar"><i class="ti ti-table"></i> Registar po planu</div>
+        <div class="ni" onclick="sP('realizacija')" id="nav-realizacija"><i class="ti ti-chart-bar"></i> Realizacija</div>
+      </div>
+      <div class="sg nsg" id="nsg-osnovni">
+        <div class="sgl">Osnovni podaci</div>
+        <div class="ni" onclick="sP('dobavljaci')" id="nav-dobavljaci"><i class="ti ti-building-store"></i> Dobavljači</div>
       </div>
       <div class="sg" id="anav" style="display:none">
         <div class="sgl">Administracija</div>
@@ -1704,7 +1716,7 @@ select{cursor:pointer}
   </div>
   <div class="fr c2">
     <div class="fg"><label class="fl">Lozinka</label><input type="password" id="mup" placeholder="Min. 6 znakova"></div>
-        <div class="fg"><label class="fl">Uloga</label><select id="mur">
+        <div class="fg"><label class="fl">Uloga</label><select id="mur" onchange="nabOvlRender()">
       <option value="korisnik">Voditelj jedinice</option>
       <option value="voditelj">Voditelj/rukovoditelj odjela</option>
       <option value="rukovoditelj">Rukovoditelj</option>
@@ -1720,6 +1732,9 @@ select{cursor:pointer}
     <div id="mujeds" style="max-height:130px;overflow-y:auto;border:1px solid var(--border2);border-radius:var(--r);padding:8px;display:flex;flex-direction:column;gap:5px"></div>
   </div>
   <div class="fg" id="mupj-wrap"><label class="fl">Primarna jedinica (za unos)</label><select id="mupj"></select></div>
+  <div class="fg" id="mu-novl-wrap"><label class="fl">Što korisnik vidi i radi u Nabavi</label>
+    <div class="fh" style="margin:0 0 6px">Postavljeno je prema ulozi; promijenite pojedinu stavku ili cijelu grupu. <b>Vidi</b> = otvara i pregledava, <b>Vidi i radi</b> = upisuje i obrađuje. Tko ima „Sve jedinice” u ovlasti pregleda, na dodijeljenim stavkama vidi podatke svih jedinica. Odobravanje ostaje direktoru, a Administracija administratoru. <a href="#" onclick="nabOvlZadano();return false">Vrati na zadano prema ulozi</a></div>
+    <div id="mu-novl"></div></div>
   <div class="mft"><button class="btn bs" onclick="closeM('mo-user')">Odustani</button><button class="btn bp" onclick="saveUser()"><i class="ti ti-check"></i> Spremi</button></div>
 </div></div>
 <script>
@@ -2136,6 +2151,9 @@ function zadaniDatumZaAktivnuGodinu(){
 }
 
 function sP(n){
+  window._ovlStr=null;
+  if(NOVL_KLJUCEVI.includes(n)&&nabRazina(n)==='ne') n='dashboard';
+  window._ovlStr=n;
   document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
   document.querySelectorAll(".ni").forEach(x=>x.classList.remove("active"));
   document.getElementById("page-"+n)?.classList.add("active");
@@ -2200,9 +2218,55 @@ async function rDash(){
 }
 
 // ══ ULOGE I OVLASTI (Nabava) ══════════════════════════════════
+// korisnici.ovlasti_nabava = {stavka:'ne'|'vidi'|'radi'}; stavke bez zapisa idu prema ulozi
+const NOVL_GRUPE=[
+  ['Nabava',[['zahtjevnice','Zahtjevnice'],['narudzbenice','Narudžbenice']]],
+  ['Javna i jednostavna nabava',[['zahtjevi-nabave','Zahtjevi za nabavu'],['ugovori','Ugovori'],['odluke','Interne odluke']]],
+  ['Realizacija',[['plan-nabave','Plan nabave'],['registar','Registar po planu'],['realizacija','Realizacija']]],
+  ['Osnovni podaci',[['dobavljaci','Dobavljači']]]
+];
+const NOVL_KLJUCEVI=NOVL_GRUPE.flatMap(g=>g[1].map(x=>x[0]));
+const NOVL_ULOGA={
+  sveVidi:u=>['admin','nabava','direktor'].includes(u?.role),
+  zadano(u){ const r=u?.role||'korisnik', A=r==='admin', N=r==='nabava', J=r==='javna_nabava', D=r==='direktor', SV=this.sveVidi(u);
+    return {'zahtjevnice':'radi','narudzbenice':(A||N)?'radi':'vidi',
+      'zahtjevi-nabave':['admin','direktor','javna_nabava','voditelj','korisnik','rukovoditelj'].includes(r)?'radi':'vidi','ugovori':(A||J)?'radi':'vidi',
+      'odluke':(A||J)?'radi':D?'vidi':'ne','plan-nabave':(A||N)?'radi':SV?'vidi':'ne','registar':(A||N)?'radi':'vidi','realizacija':A?'radi':'vidi',
+      'dobavljaci':(A||N)?'radi':SV?'vidi':'ne'}; }
+};
+function nabRazinaZa(u,k){ if(u?.role==='admin') return 'radi'; const o=u?.ovlasti; if(o&&o[k]) return o[k]; return NOVL_ULOGA.zadano(u)[k]||'ne'; }
+function nabRazina(k){ return nabRazinaZa(CU,k); }
+function nabRucno(){ const k=window._ovlStr; if(!k||CU?.role==='admin') return null; return CU?.ovlasti?.[k]||null; } // ručno zadana razina za otvorenu stranicu
+function nabPrimijeniOvlasti(){
+  NOVL_KLJUCEVI.forEach(k=>{ const e=document.getElementById('nav-'+k); if(e) e.style.display=nabRazina(k)==='ne'?'none':''; });
+  document.querySelectorAll('.sb .nsg').forEach(g=>{ g.style.display=[...g.querySelectorAll('.ni')].some(n=>n.style.display!=='none')?'':'none'; });
+}
+function nabOvlZnacka(u){ const o=u.ovlasti; if(!o||u.role==='admin') return ''; const z=NOVL_ULOGA.zadano(u); const R=Object.keys(o).filter(k=>z[k]!==o[k]); if(!R.length) return '';
+  const nz=k=>(NOVL_GRUPE.flatMap(g=>g[1]).find(x=>x[0]===k)||[k,k])[1], RN={ne:'nema',vidi:'samo vidi',radi:'radi'};
+  return ` <span class="bdg bam" title="${R.map(k=>nz(k)+': '+RN[o[k]]).join(' · ')}">Posebne ovlasti (${R.length})</span>`; }
+function nabOvlKorisnik(){ return {role:document.getElementById('mur').value}; }
+function nabOvlRender(){
+  const el=document.getElementById('mu-novl'); if(!el) return; const u=nabOvlKorisnik();
+  const w=document.getElementById('mu-novl-wrap'); if(u.role==='admin'){ w.style.display='none'; return; } w.style.display='';
+  const z=NOVL_ULOGA.zadano(u), R=window._novlRucno||{}, ef=k=>R[k]||z[k];
+  const sel=(k,gi)=>`<select class="novl-s" data-g="${gi}" data-k="${k}" style="width:auto;padding:3px 6px;font-size:12px" onchange="(window._novlRucno=window._novlRucno||{})[this.dataset.k]=this.value;nabOvlOznaci()">${[['ne','Nema'],['vidi','Vidi'],['radi','Vidi i radi']].map(([v,l])=>`<option value="${v}"${ef(k)===v?' selected':''}>${l}</option>`).join('')}</select>`;
+  el.innerHTML=`<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">${NOVL_GRUPE.map(([g,S],gi)=>`<div style="border:1px solid var(--border2);border-radius:var(--r);padding:8px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px"><b style="font-size:12.5px">${g}</b>
+      <select data-g="${gi}" style="width:auto;padding:3px 6px;font-size:11.5px" onchange="nabOvlGrupa(this)"><option value="">cijela grupa…</option><option value="ne">Nema</option><option value="vidi">Vidi</option><option value="radi">Vidi i radi</option></select></div>
+    ${S.map(([k,l])=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin:0 0 4px 6px;font-size:12.5px"><span>${l} <span class="novl-z" data-k="${k}" style="font-size:10.5px"></span></span>${sel(k,gi)}</div>`).join('')}</div>`).join('')}</div>`;
+  nabOvlOznaci();
+}
+function nabOvlGrupa(g){ if(!g.value) return; window._novlRucno=window._novlRucno||{}; document.querySelectorAll('.novl-s').forEach(s=>{ if(s.dataset.g===g.dataset.g){ s.value=g.value; window._novlRucno[s.dataset.k]=g.value; } }); g.value=''; nabOvlOznaci(); }
+function nabOvlOznaci(){ const z=NOVL_ULOGA.zadano(nabOvlKorisnik());
+  document.querySelectorAll('.novl-s').forEach(s=>{ const t=document.querySelector(`.novl-z[data-k="${s.dataset.k}"]`); const r=s.value!==z[s.dataset.k];
+    t.textContent=r?'(promijenjeno)':''; t.style.color=r?'#b45309':''; t.style.fontWeight=r?'700':''; }); }
+function nabOvlZadano(){ window._novlRucno={}; nabOvlRender(); }
+function nabOvlIzModala(){ if(document.getElementById('mur').value==='admin'||!document.querySelector('.novl-s')) return null;
+  const z=NOVL_ULOGA.zadano(nabOvlKorisnik()), o={}; document.querySelectorAll('.novl-s').forEach(s=>{ if(s.value!==z[s.dataset.k]) o[s.dataset.k]=s.value; });
+  return Object.keys(o).length?o:null; }
 function isAdmin(){return CU?.role==='admin';}
 function nazivUloge(r){return ({admin:'Administrator',direktor:'Direktor',nabava:'Nabava',voditelj:'Voditelj',korisnik:'Korisnik',rukovoditelj:'Rukovoditelj',javna_nabava:'Voditelj javne nabave',racunovodstvo:'Računovodstvo'})[r]||'Korisnik';}
-function seesAllNabava(){return ['admin','nabava','direktor'].includes(CU?.role);}
+function seesAllNabava(){ const r=nabRucno(); if(r) return r!=='ne'&&(CU?.access==='all'||NOVL_ULOGA.sveVidi(CU)); return NOVL_ULOGA.sveVidi(CU); }
 function nabJedIds(){
   if(seesAllNabava()) return DB.jedinice.map(j=>j.id);
   const ids=(CU?.jedinice||[]).slice(); if(!ids.length&&CU?.pjid) ids.push(CU.pjid);
@@ -2218,8 +2282,8 @@ async function nabMojeZahIds(){
   const {data}=await q.or(parts.join(','));
   return (data||[]).map(x=>x.id);
 }
-function canCreateZahtjevnica(){return !!CU;} // svaki prijavljeni korisnik
-function canProcessNabava(){return ['admin','nabava'].includes(CU?.role);}
+function canCreateZahtjevnica(){ const r=nabRucno(); if(r) return r==='radi'; return !!CU;} // svaki prijavljeni korisnik
+function canProcessNabava(){ const r=nabRucno(); if(r) return r==='radi'; return ['admin','nabava'].includes(CU?.role);}
 function canApprove(){return ['admin','direktor'].includes(CU?.role);}
 
 
@@ -2672,7 +2736,7 @@ async function rKor(){
           id:k.id, name:k.name||'–', username:k.id,
           role:k.uloga_nabava||k.role||'korisnik', access:k.access_nabava||k.access||'own',
           jedinice:k.jedinice_nabava||k.jedinice_ids||[], pjid:k.prim_jed_nabava??k.prim_jed_id,
-          aktivan:k.aktivan!==false
+          aktivan:k.aktivan!==false, ovlasti:k.ovlasti_nabava||null
         });
       });
       await ucitajEmailoveKorisnika();
@@ -2692,7 +2756,7 @@ async function rKor(){
     const isMe=u.id===CU?.id||u.id===SB_USER?.id;
     const isUUID=typeof u.id==='string'&&u.id.includes('-');
     const ROLE_BDG={admin:'<span class="bdg bgr">Administrator</span>',direktor:'<span class="bdg bam">Direktor</span>',nabava:'<span class="bdg bbl">Nabava</span>',voditelj:'<span class="bdg bgy">Voditelj/rukovoditelj</span>',korisnik:'<span class="bdg bgy">Voditelj</span>',rukovoditelj:'<span class="bdg bgy">Rukovoditelj</span>',javna_nabava:'<span class="bdg bbl">Voditelj javne nabave</span>',racunovodstvo:'<span class="bdg bbl">Računovodstvo</span>'};
-    const roleBdg=ROLE_BDG[u.role]||'<span class="bdg bgy">Voditelj</span>';
+    const roleBdg=(ROLE_BDG[u.role]||'<span class="bdg bgy">Voditelj</span>')+nabOvlZnacka(u);
     return `<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;gap:8px">
       <div style="display:flex;align-items:center;gap:11px">
         <div style="width:38px;height:38px;border-radius:50%;background:${bg};color:${fg};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0">${(u.name||'?').split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase()}</div>
@@ -2723,6 +2787,7 @@ function openAddUser(){
   popUJ([]);
   document.getElementById("mupj").innerHTML=DB.jedinice.map(j=>`<option value="${j.id}">${j.name}</option>`).join("");
   togAUI(); // shows checkboxes immediately
+  window._novlRucno={}; nabOvlRender();
   openM("mo-user");
 }
 function openEditUser(id){
@@ -2742,7 +2807,7 @@ function openEditUser(id){
   const ps=document.getElementById("mupj");
   ps.innerHTML=DB.jedinice.map(j=>`<option value="${j.id}">${j.name}</option>`).join("");
   if(u.pjid) ps.value=u.pjid;
-  togAUI();openM("mo-user");
+  togAUI(); window._novlRucno=Object.assign({},u.ovlasti||{}); nabOvlRender(); openM("mo-user");
 }
 function popUJ(sel){
   document.getElementById("mujeds").innerHTML=DB.jedinice.map(j=>`<label style="display:flex;align-items:center;gap:7px;font-size:12.5px;cursor:pointer"><input type="checkbox" name="ujed" value="${j.id}" ${sel.includes(j.id)?"checked":""} style="width:auto"> ${j.name}</label>`).join("");
@@ -2788,7 +2853,7 @@ async function saveUser(){
         }
         // Update existing korisnik profile in SB
         const{error}=await SB.from('korisnici').update({
-          name, uloga_nabava:role, access_nabava:access, jedinice_nabava:jeds, prim_jed_nabava:pjid
+          name, uloga_nabava:role, access_nabava:access, jedinice_nabava:jeds, prim_jed_nabava:pjid, ovlasti_nabava:nabOvlIzModala()
         }).eq('id',eUs);
         if(error) throw error;
         // E-mail i lozinka – preko sigurne funkcije na serveru
@@ -2802,7 +2867,7 @@ async function saveUser(){
       } else {
         // Novi korisnik: račun za prijavu i profil napravi sigurna funkcija na serveru
         const nk=await korisniciAdmin({akcija:'kreiraj', email, lozinka:pass, name, uloga_nabava:role, access, jedinice_ids:jeds, prim_jed_id:pjid});
-        if(nk?.id) await SB.from('korisnici').update({access_nabava:access, jedinice_nabava:jeds, prim_jed_nabava:pjid}).eq('id',nk.id);
+        if(nk?.id) await SB.from('korisnici').update({access_nabava:access, jedinice_nabava:jeds, prim_jed_nabava:pjid, ovlasti_nabava:nabOvlIzModala()}).eq('id',nk.id);
         closeM("mo-user");
         await rKor();
         showToast(`✅ Korisnik ${name} napravljen – može se odmah prijaviti (${email})`,'success');
@@ -3991,12 +4056,12 @@ async function loadKorisnikProfile(){
   CU.access  = data.access_nabava||data.access;
   CU.jedinice= data.jedinice_nabava||data.jedinice_ids||[];
   CU.pjid    = data.prim_jed_nabava??data.prim_jed_id;
+  CU.ovlasti = data.ovlasti_nabava||null;
   document.getElementById('tN').textContent = CU.name;
   document.getElementById('tAv').textContent = CU.name.split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase();
   document.getElementById('tR').textContent = nazivUloge(CU.role);
   if(CU.role==='admin') document.getElementById('anav').style.display='block';
-  { const no=document.getElementById('nav-odluke'); if(no) no.style.display=canOdluka()?'':'none'; }
-  ['dobavljaci','plan-nabave'].forEach(p=>{const e=document.getElementById('nav-'+p); if(e) e.style.display=seesAllNabava()?'':'none';});
+  nabPrimijeniOvlasti();
 }
 
 // ── LOAD EVIDENCIJA (lazy — only when needed) ─────────────────────────────
@@ -4120,8 +4185,7 @@ async function afterLoginSuccess(){
   document.getElementById('tN').textContent = CU.name||'';
   document.getElementById('tAv').textContent = (CU.name||'A').split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase();
   if(CU.role==='admin') document.getElementById('anav').style.display='block';
-  { const no=document.getElementById('nav-odluke'); if(no) no.style.display=canOdluka()?'':'none'; }
-  ['dobavljaci','plan-nabave'].forEach(p=>{const e=document.getElementById('nav-'+p); if(e) e.style.display=seesAllNabava()?'':'none';});
+  nabPrimijeniOvlasti();
   if(isLive()) document.getElementById('sb-config-banner').classList.add('hidden');
   document.getElementById('sb-mode-badge').textContent = isLive()?'● Live baza':'● Lokalno';
   document.getElementById('sb-mode-badge').className = 'sb-mode-badge '+(isLive()?'sb-mode-live':'sb-mode-local');
@@ -5745,8 +5809,8 @@ const ZN_PRIL_TIP={troskovnik:'Troškovnik (Excel)',specifikacije:'Tehničke spe
 const ZN_UG_STATUS={na_snazi:'Na snazi',raskinut:'Raskinut / prekinut',istekao:'Istekao',ispunjen:'Ispunjen'};
 const ZN_UG_TIP={ugovor:'Ugovor (PDF)',troskovnik_ug:'Troškovnik ugovora (Excel)',odluka:'Odluka o odabiru',ugovor_ostalo:'Ostali dokumenti ugovora'};
 function znEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-function canVoditiPostupak(){return ['admin','javna_nabava'].includes(CU?.role);}
-function canCreateZN(){return ['admin','direktor','javna_nabava','voditelj','korisnik','rukovoditelj'].includes(CU?.role);}
+function canVoditiPostupak(){ const r=nabRucno(); if(r) return r==='radi'; return ['admin','javna_nabava'].includes(CU?.role);}
+function canCreateZN(){ const r=nabRucno(); if(r) return r==='radi'; return ['admin','direktor','javna_nabava','voditelj','korisnik','rukovoditelj'].includes(CU?.role);}
 function seesAllZN(){return ['admin','direktor','javna_nabava','nabava','racunovodstvo'].includes(CU?.role);}
 function znSmijeUrediti(z){
   if(!z||!['nacrt','vracen'].includes(z.status)) return false;
@@ -6157,7 +6221,7 @@ async function obrisiAneks(aid,zid){
 }
 
 // ── Faza 3: praćenje realizacije ──
-function canUnosRealizacije(z){return CU?.role==='admin'||(z&&z.pratitelj_id&&z.pratitelj_id===SB_USER?.id);}
+function canUnosRealizacije(z){ const r=nabRucno(); if(r==='radi') return true; return CU?.role==='admin'||(z&&z.pratitelj_id&&z.pratitelj_id===SB_USER?.id);}
 const fnum=v=>parseFloat(v)||0;
 function znLink(url,naziv){return url?`<a href="${znEsc(url)}?download=${encodeURIComponent(naziv||'prilog')}" target="_blank" download="${znEsc(naziv||'prilog')}"><i class="ti ti-paperclip"></i> ${znEsc(naziv||'prilog')}</a>`:'';}
 
@@ -6228,7 +6292,7 @@ async function saveZnPratitelj(){
 
 // otpremnice i računi
 
-function canUnosNar(){return ['admin','nabava'].includes(CU?.role);}
+function canUnosNar(){ const r=nabRucno(); if(r) return r==='radi'; return ['admin','nabava'].includes(CU?.role);}
 function znPrikaziNakon(kind,zid){ if(kind==='nar') pregledNarudzbenica(zid); else pregledZN(zid,'ugovor'); }
 function znTabele(kind){return kind==='nar'?{ot:'narudzbenice_otpremnice',rc:'narudzbenice_racuni',fk:'narudzbenica_id',dok:'narudzbenice',tip:'narudzbenica'}:{ot:'zahtjevi_nabave_otpremnice',rc:'zahtjevi_nabave_racuni',fk:'zahtjev_id',dok:'zahtjevi_nabave',tip:'zahtjev_nabave'};}
 function otvoriZnDok(zid,tip,kind){
@@ -6317,7 +6381,7 @@ async function ucitajOvlasti(force){
 }
 function imaOvlast(o){return (window.MOJE_OVLASTI||[]).includes(o);}
 function canPlacanje(){return CU?.role==='admin'||imaOvlast('placanje');}
-function canVidiSveUgovore(){return ['admin','direktor','javna_nabava'].includes(CU?.role)||imaOvlast('placanje');}
+function canVidiSveUgovore(){ const r=nabRucno(); if(r&&r!=='ne'&&CU?.access==='all') return true; return ['admin','direktor','javna_nabava'].includes(CU?.role)||imaOvlast('placanje');}
 async function znMozeVidjetiUgovor(z){
   await ucitajOvlasti();
   if(canVidiSveUgovore()) return true;
@@ -6743,8 +6807,8 @@ async function odNextUrbroj(yy){
   rows.forEach(r=>{const m=re.exec((r.odluka_podaci&&r.odluka_podaci.urbroj)||''); if(m) mx=Math.max(mx,parseInt(m[1],10));});
   return `02/${yy}-JN-${mx+1}`;
 }
-function canUrediOdluku(){return ['admin','javna_nabava'].includes(CU?.role);}
-function canOdluka(){return ['admin','direktor','javna_nabava'].includes(CU?.role);}
+function canUrediOdluku(){ const r=nabRucno(); if(r) return r==='radi'; return ['admin','javna_nabava'].includes(CU?.role);}
+function canOdluka(){ const r=nabRucno(); if(r) return r!=='ne'; return ['admin','direktor','javna_nabava'].includes(CU?.role);}
 async function otvoriOdluku(id){
   if(!canOdluka()){showToast('Interna odluka je dostupna samo direktoru, voditelju javne nabave i administratoru','error');return;}
   const {data:z}=await SB.from('zahtjevi_nabave').select('*').eq('id',id).single(); if(!z) return;
