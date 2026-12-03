@@ -393,6 +393,7 @@ select{cursor:pointer}
         <div class="ni" onclick="sP('zahtjevi-nabave')" id="nav-zahtjevi-nabave"><i class="ti ti-file-text"></i> Zahtjevi za nabavu</div>
         <div class="ni" onclick="sP('ugovori')" id="nav-ugovori"><i class="ti ti-gavel"></i> Ugovori</div>
         <div class="ni" onclick="sP('odluke')" id="nav-odluke" style="display:none"><i class="ti ti-file-certificate"></i> Interne odluke</div>
+        <div class="ni" onclick="sP('pracenje')" id="nav-pracenje" style="display:none"><i class="ti ti-truck-delivery"></i> Praćenje ugovora</div>
       </div>
       <div class="sg nsg" id="nsg-realizacija">
         <div class="sgl">Realizacija</div>
@@ -864,6 +865,19 @@ select{cursor:pointer}
           </div>
         </div>
         <div class="card"><div id="ug-list"><div class="empty"><i class="ti ti-gavel"></i><p>Klikni Pretraži</p></div></div></div>
+      </div>
+
+      <div class="page" id="page-pracenje">
+        <div class="ph"><div><div class="pt">Praćenje realizacije ugovora</div><div class="ps">Unos otpremnica i računa po ugovoru i praćenje koliko je ugovora izvršeno</div></div>
+          <button class="btn bs" onclick="pracUcitaj()"><i class="ti ti-refresh"></i> Osvježi</button></div>
+        <div class="card" style="padding:1rem;margin-bottom:1rem"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+          <div class="fg" style="min-width:170px;margin:0" id="prc-opseg-w"><label class="fl">Ugovori</label><select id="prc-opseg" onchange="pracUcitaj()"><option value="moji">Koje ja pratim</option><option value="svi">Svi ugovori</option></select></div>
+          <div class="fg" style="min-width:150px;margin:0"><label class="fl">Status ugovora</label><select id="prc-st" onchange="pracUcitaj()"><option value="na_snazi">Na snazi</option><option value="">Svi</option><option value="ispunjen">Ispunjen</option><option value="istekao">Istekao</option><option value="raskinut">Raskinut / prekinut</option></select></div>
+          <div class="fg" style="min-width:220px;margin:0"><label class="fl">Traži</label><input id="prc-q" placeholder="broj, predmet, dobavljač, pratitelj" oninput="pracRender()"></div>
+          <label style="display:flex;gap:6px;align-items:center;font-size:12.5px;padding-bottom:8px"><input type="checkbox" id="prc-bez" style="width:auto" onchange="pracRender()"> Samo bez pratitelja</label>
+        </div></div>
+        <div id="prc-sum"></div>
+        <div class="card"><div id="prc-list"><div class="empty"><p>Učitavam…</p></div></div></div>
       </div>
 
       <!-- REALIZACIJA -->
@@ -2152,13 +2166,13 @@ function zadaniDatumZaAktivnuGodinu(){
 
 function sP(n){
   window._ovlStr=null;
-  if(NOVL_KLJUCEVI.includes(n)&&nabRazina(n)==='ne') n='dashboard';
+  if(NOVL_KLJUCEVI.includes(n)&&nabRazina(n)==='ne'&&!(n==='pracenje'&&window._jePratitelj)) n='dashboard';
   window._ovlStr=n;
   document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
   document.querySelectorAll(".ni").forEach(x=>x.classList.remove("active"));
   document.getElementById("page-"+n)?.classList.add("active");
   document.getElementById("nav-"+n)?.classList.add("active");
-  ({dashboard:rDash,unos:setupUnos,pregled:setupPre,djelatnici:setupDjel,raspored:setupRasp,org:rOrg,vrste:rVrste,korisnici:rKor,izvjestaj:setupIzv,ispis:setupIspis,bolovanje:setupBolovanje,audit:setupAudit,stimulacije:setupStimulacije,zahtjevnice:setupZahtjevnice,'zahtjevi-nabave':setupZahtjeviNabave,ugovori:setupUgovori,realizacija:setupRealizacija,narudzbenice:setupNarudzbenice,dobavljaci:setupDobavljaci,'postavke-tvrtke':setupPostavkeTvrtke,'sigurnosna-kopija':setupBackup,odluke:setupOdluke,obrisano:setupKos,'dnevnik-nabave':loadDnevnikNabave,'plan-nabave':setupPlanNabave,registar:setupRegistar})[n]?.();
+  ({dashboard:rDash,unos:setupUnos,pregled:setupPre,djelatnici:setupDjel,raspored:setupRasp,org:rOrg,vrste:rVrste,korisnici:rKor,izvjestaj:setupIzv,ispis:setupIspis,bolovanje:setupBolovanje,audit:setupAudit,stimulacije:setupStimulacije,zahtjevnice:setupZahtjevnice,'zahtjevi-nabave':setupZahtjeviNabave,ugovori:setupUgovori,realizacija:setupRealizacija,narudzbenice:setupNarudzbenice,dobavljaci:setupDobavljaci,'postavke-tvrtke':setupPostavkeTvrtke,'sigurnosna-kopija':setupBackup,odluke:setupOdluke,obrisano:setupKos,'dnevnik-nabave':loadDnevnikNabave,'plan-nabave':setupPlanNabave,registar:setupRegistar,pracenje:setupPracenje})[n]?.();
 }
 
 function vJ(){
@@ -2221,24 +2235,27 @@ async function rDash(){
 // korisnici.ovlasti_nabava = {stavka:'ne'|'vidi'|'radi'}; stavke bez zapisa idu prema ulozi
 const NOVL_GRUPE=[
   ['Nabava',[['zahtjevnice','Zahtjevnice'],['narudzbenice','Narudžbenice']]],
-  ['Javna i jednostavna nabava',[['zahtjevi-nabave','Zahtjevi za nabavu'],['ugovori','Ugovori'],['odluke','Interne odluke']]],
+  ['Javna i jednostavna nabava',[['zahtjevi-nabave','Zahtjevi za nabavu'],['ugovori','Ugovori'],['odluke','Interne odluke'],['pracenje','Praćenje realizacije ugovora']]],
   ['Realizacija',[['plan-nabave','Plan nabave'],['registar','Registar po planu'],['realizacija','Realizacija']]],
   ['Osnovni podaci',[['dobavljaci','Dobavljači']]]
 ];
 const NOVL_KLJUCEVI=NOVL_GRUPE.flatMap(g=>g[1].map(x=>x[0]));
 const NOVL_ULOGA={
-  sveVidi:u=>['admin','nabava','direktor'].includes(u?.role),
-  zadano(u){ const r=u?.role||'korisnik', A=r==='admin', N=r==='nabava', J=r==='javna_nabava', D=r==='direktor', SV=this.sveVidi(u);
+  sveVidi:u=>['admin','nabava','direktor','javna_nabava'].includes(u?.role),
+  zadano(u){ const r=u?.role||'korisnik', A=r==='admin', N=r==='nabava', J=r==='javna_nabava', D=r==='direktor', SV=this.sveVidi(u), VOD=['korisnik','voditelj','rukovoditelj'].includes(r);
+    const VSI=N||J||D; // nabava, javna nabava i direktor vide sve osim administracije
     return {'zahtjevnice':'radi','narudzbenice':(A||N)?'radi':'vidi',
       'zahtjevi-nabave':['admin','direktor','javna_nabava','voditelj','korisnik','rukovoditelj'].includes(r)?'radi':'vidi','ugovori':(A||J)?'radi':'vidi',
-      'odluke':(A||J)?'radi':D?'vidi':'ne','plan-nabave':(A||N)?'radi':SV?'vidi':'ne','registar':(A||N)?'radi':'vidi','realizacija':A?'radi':'vidi',
-      'dobavljaci':(A||N)?'radi':SV?'vidi':'ne'}; }
+      'odluke':(A||J)?'radi':(VSI||VOD)?'vidi':'ne','pracenje':(A||J)?'radi':VOD?'ne':'vidi',
+      'plan-nabave':(A||N)?'radi':VSI?'vidi':'ne','registar':(A||N)?'radi':VOD?'ne':'vidi','realizacija':A?'radi':VOD?'ne':'vidi',
+      'dobavljaci':(A||N)?'radi':VSI?'vidi':'ne'}; }
 };
 function nabRazinaZa(u,k){ if(u?.role==='admin') return 'radi'; const o=u?.ovlasti; if(o&&o[k]) return o[k]; return NOVL_ULOGA.zadano(u)[k]||'ne'; }
 function nabRazina(k){ return nabRazinaZa(CU,k); }
 function nabRucno(){ const k=window._ovlStr; if(!k||CU?.role==='admin') return null; return CU?.ovlasti?.[k]||null; } // ručno zadana razina za otvorenu stranicu
 function nabPrimijeniOvlasti(){
-  NOVL_KLJUCEVI.forEach(k=>{ const e=document.getElementById('nav-'+k); if(e) e.style.display=nabRazina(k)==='ne'?'none':''; });
+  NOVL_KLJUCEVI.forEach(k=>{ const e=document.getElementById('nav-'+k); if(e) e.style.display=(nabRazina(k)==='ne'&&!(k==='pracenje'&&window._jePratitelj))?'none':''; });
+  if(window._jePratitelj===undefined&&CU&&SB_USER?.id&&typeof SB!=='undefined'){ window._jePratitelj=false; SB.from('zahtjevi_nabave').select('id').eq('pratitelj_id',SB_USER.id).limit(1).then(r=>{ if(r.data?.length){ window._jePratitelj=true; nabPrimijeniOvlasti(); } }); }
   document.querySelectorAll('.sb .nsg').forEach(g=>{ g.style.display=[...g.querySelectorAll('.ni')].some(n=>n.style.display!=='none')?'':'none'; });
 }
 function nabOvlZnacka(u){ const o=u.ovlasti; if(!o||u.role==='admin') return ''; const z=NOVL_ULOGA.zadano(u); const R=Object.keys(o).filter(k=>z[k]!==o[k]); if(!R.length) return '';
@@ -4057,6 +4074,7 @@ async function loadKorisnikProfile(){
   CU.jedinice= data.jedinice_nabava||data.jedinice_ids||[];
   CU.pjid    = data.prim_jed_nabava??data.prim_jed_id;
   CU.ovlasti = data.ovlasti_nabava||null;
+  window._jePratitelj=undefined;
   document.getElementById('tN').textContent = CU.name;
   document.getElementById('tAv').textContent = CU.name.split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase();
   document.getElementById('tR').textContent = nazivUloge(CU.role);
@@ -6221,7 +6239,7 @@ async function obrisiAneks(aid,zid){
 }
 
 // ── Faza 3: praćenje realizacije ──
-function canUnosRealizacije(z){ const r=nabRucno(); if(r==='radi') return true; return CU?.role==='admin'||(z&&z.pratitelj_id&&z.pratitelj_id===SB_USER?.id);}
+function canUnosRealizacije(z){ if(window._ovlStr==='pracenje'&&nabRazina('pracenje')==='radi') return true; const r=nabRucno(); if(r==='radi') return true; return CU?.role==='admin'||(z&&z.pratitelj_id&&z.pratitelj_id===SB_USER?.id);}
 const fnum=v=>parseFloat(v)||0;
 function znLink(url,naziv){return url?`<a href="${znEsc(url)}?download=${encodeURIComponent(naziv||'prilog')}" target="_blank" download="${znEsc(naziv||'prilog')}"><i class="ti ti-paperclip"></i> ${znEsc(naziv||'prilog')}</a>`:'';}
 
@@ -6287,13 +6305,13 @@ async function saveZnPratitelj(){
   const {error}=await SB.from('zahtjevi_nabave').update({pratitelj_id:uid,pratitelj_ime:u?.name||null,updated_at:new Date().toISOString()}).eq('id',id);
   if(error){showToast('Greška: '+error.message,'error');return;}
   await logN('zahtjev_nabave',id,await brojDok('zahtjevi_nabave',id),'Dodijeljen pratitelj',u?.name||'');
-  closeM('mo-zn-prat'); showToast('✅ Pratitelj dodijeljen','success'); pregledZN(id,'ugovor'); znReloadAll();
+  closeM('mo-zn-prat'); showToast('✅ Pratitelj dodijeljen','success'); if(document.getElementById('page-pracenje')?.classList.contains('active')){ pracUcitaj(id); return; } pregledZN(id,'ugovor'); znReloadAll();
 }
 
 // otpremnice i računi
 
 function canUnosNar(){ const r=nabRucno(); if(r) return r==='radi'; return ['admin','nabava'].includes(CU?.role);}
-function znPrikaziNakon(kind,zid){ if(kind==='nar') pregledNarudzbenica(zid); else pregledZN(zid,'ugovor'); }
+function znPrikaziNakon(kind,zid){ if(kind!=='nar'&&document.getElementById('page-pracenje')?.classList.contains('active')){ pracUcitaj(zid); return; } if(kind==='nar') pregledNarudzbenica(zid); else pregledZN(zid,'ugovor'); }
 function znTabele(kind){return kind==='nar'?{ot:'narudzbenice_otpremnice',rc:'narudzbenice_racuni',fk:'narudzbenica_id',dok:'narudzbenice',tip:'narudzbenica'}:{ot:'zahtjevi_nabave_otpremnice',rc:'zahtjevi_nabave_racuni',fk:'zahtjev_id',dok:'zahtjevi_nabave',tip:'zahtjev_nabave'};}
 function otvoriZnDok(zid,tip,kind){
   kind=kind||'zn'; window._znDok={zid,tip,kind};
@@ -6389,6 +6407,67 @@ async function znMozeVidjetiUgovor(z){
   const {data}=await SB.from('zahtjevi_nabave_pristup').select('id').eq('zahtjev_id',z.id).eq('user_id',SB_USER?.id).limit(1);
   return !!(data&&data.length);
 }
+// ══ PRAĆENJE REALIZACIJE UGOVORA ══
+function pracSmijeSve(){ return canVidiSveUgovore()||(nabRazina('pracenje')!=='ne'&&(CU?.access==='all'||NOVL_ULOGA.sveVidi(CU))); }
+function pracSmijeDodijeliti(){ return ['admin','javna_nabava'].includes(CU?.role)||nabRazina('pracenje')==='radi'; }
+async function setupPracenje(){
+  await ucitajOvlasti();
+  const w=document.getElementById('prc-opseg-w'), sel=document.getElementById('prc-opseg');
+  if(pracSmijeSve()){ w.style.display=''; if(!window._prcInit){ sel.value=window._jePratitelj?'moji':'svi'; window._prcInit=1; } } else { w.style.display='none'; sel.value='moji'; }
+  await pracUcitaj();
+}
+async function pracUcitaj(otvori){
+  const el=document.getElementById('prc-list'); if(!el) return;
+  if(!otvori) el.innerHTML='<div class="empty"><i class="ti ti-loader-2"></i><p>Učitavam...</p></div>';
+  try{
+    const sve=pracSmijeSve()&&document.getElementById('prc-opseg').value==='svi', st=document.getElementById('prc-st').value, uid=SB_USER?.id;
+    let q=SB.from('zahtjevi_nabave').select('*').eq('status','proveden').order('id',{ascending:false});
+    if(!sve){ const {data:pr}=await SB.from('zahtjevi_nabave_pristup').select('zahtjev_id').eq('user_id',uid); const ids=(pr||[]).map(x=>x.zahtjev_id);
+      const parts=[`pratitelj_id.eq.${uid}`]; if(ids.length) parts.push(`id.in.(${ids.join(',')})`); q=q.or(parts.join(',')); }
+    const {data,error}=await q; if(error) throw error;
+    let rows=(data||[]).filter(z=>!st||(z.ugovor_status||'na_snazi')===st);
+    const ids=rows.map(z=>z.id); let anx=[],rac=[],ot=[];
+    if(ids.length){ [anx,rac,ot]=await Promise.all([
+      SB.from('zahtjevi_nabave_aneksi').select('zahtjev_id,nova_vrijednost,novi_rok,id').in('zahtjev_id',ids).order('id').then(r=>r.data||[]),
+      SB.from('zahtjevi_nabave_racuni').select('zahtjev_id,iznos_bez_pdv,placeno,datum,rok_placanja').in('zahtjev_id',ids).then(r=>r.data||[]),
+      SB.from('zahtjevi_nabave_otpremnice').select('zahtjev_id,iznos_bez_pdv,datum').in('zahtjev_id',ids).then(r=>r.data||[])]); }
+    const danas=new Date().toISOString().slice(0,10);
+    window._prc=rows.map(z=>{ const av=anx.filter(a=>a.zahtjev_id===z.id&&a.nova_vrijednost!=null).slice(-1)[0], ar=anx.filter(a=>a.zahtjev_id===z.id&&a.novi_rok).slice(-1)[0];
+      const R=rac.filter(r=>r.zahtjev_id===z.id), O=ot.filter(o=>o.zahtjev_id===z.id);
+      const ugov=fnum(av?av.nova_vrijednost:z.ugovor_vrijednost), fakt=R.reduce((a,r)=>a+fnum(r.iznos_bez_pdv),0), plac=R.filter(r=>r.placeno).reduce((a,r)=>a+fnum(r.iznos_bez_pdv),0);
+      const otp=O.reduce((a,o)=>a+fnum(o.iznos_bez_pdv),0), zadnji=[...R,...O].map(x=>x.datum).filter(Boolean).sort().slice(-1)[0]||'';
+      return {z,ugov,fakt,plac,otp,nR:R.length,nO:O.length,zadnji,rok:ar?ar.novi_rok:z.ugovor_do,pct:ugov>0?Math.round(fakt/ugov*100):0,kasni:R.filter(r=>!r.placeno&&r.rok_placanja&&r.rok_placanja<danas).length};
+    });
+    window._prcOtv=otvori||window._prcOtv||null;
+    pracRender();
+  }catch(e){ el.innerHTML=`<div class="al ald">Greška: ${znEsc(e.message)}</div>`; }
+}
+function pracRender(){
+  const el=document.getElementById('prc-list'), q=(document.getElementById('prc-q').value||'').toLowerCase().trim(), bez=document.getElementById('prc-bez').checked;
+  const L=(window._prc||[]).filter(x=>(!bez||!x.z.pratitelj_id)&&(!q||[x.z.broj,x.z.predmet,x.z.dobavljac_naziv,x.z.ugovor_broj,x.z.pratitelj_ime].join(' ').toLowerCase().includes(q)));
+  const S=k=>L.reduce((a,x)=>a+x[k],0), dodj=pracSmijeDodijeliti();
+  document.getElementById('prc-sum').innerHTML=L.length?`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:1rem">
+    ${[['Ugovora',L.length,0],['Ugovoreno',fmtEUR(S('ugov')),0],['Fakturirano',fmtEUR(S('fakt'))+(S('ugov')>0?' ('+Math.round(S('fakt')/S('ugov')*100)+'%)':''),0],['Plaćeno',fmtEUR(S('plac')),0],['Preostalo',fmtEUR(S('ugov')-S('fakt')),0],['Bez pratitelja',L.filter(x=>!x.z.pratitelj_id).length,1]].map(([l,v,w])=>`<div class="card" style="padding:.7rem 1rem"><div style="font-size:11px;color:var(--text2)">${l}</div><div style="font-weight:700;font-size:16px;${w&&v?'color:#c0392b':''}">${v}</div></div>`).join('')}</div>`:'';
+  if(!L.length){ el.innerHTML=`<div class="empty"><i class="ti ti-truck-delivery"></i><p>${document.getElementById('prc-opseg').value==='moji'?'Nemate ugovora koje pratite. Pratitelja ugovora određuje administrator ili voditelj javne nabave.':'Nema ugovora za odabrane filtere.'}</p></div>`; return; }
+  const bar=p=>{ const c=p>=100?'#c0392b':p>=80?'#e6a817':'#22863a'; return `<div style="background:var(--bg3);border-radius:4px;height:8px;width:120px;overflow:hidden"><div style="height:8px;width:${Math.min(100,p)}%;background:${c}"></div></div>`; };
+  el.innerHTML=`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="background:var(--bg3)">
+    <th style="padding:7px 8px;text-align:left">Ugovor</th><th style="padding:7px 8px;text-align:left">Predmet / dobavljač</th><th style="padding:7px 8px;text-align:left">Pratitelj</th><th style="padding:7px 8px">Vrijedi do</th>
+    <th style="padding:7px 8px;text-align:right">Ugovoreno</th><th style="padding:7px 8px;text-align:right">Fakturirano</th><th style="padding:7px 8px">Izvršenje</th><th style="padding:7px 8px;text-align:right">Plaćeno</th><th style="padding:7px 8px">Otpr. / rač.</th><th style="padding:7px 8px">Zadnji unos</th><th></th></tr></thead><tbody>
+    ${L.map(x=>{ const z=x.z, otv=window._prcOtv===z.id; return `<tr style="border-bottom:1px solid var(--border);${otv?'background:var(--bg3)':''}">
+      <td style="padding:6px 8px;font-weight:700;white-space:nowrap">${znEsc(z.ugovor_broj||z.broj)}<div style="font-weight:400;font-size:11px;color:var(--text2)">${znEsc(z.broj)}</div></td>
+      <td style="padding:6px 8px">${znEsc(z.predmet)}<div style="font-size:11.5px;color:var(--text2)">${znEsc(z.dobavljac_naziv||'')}</div></td>
+      <td style="padding:6px 8px">${z.pratitelj_ime?znEsc(z.pratitelj_ime):'<span style="color:#c0392b">nije dodijeljen</span>'}${dodj?`<div><a href="#" style="font-size:11px" onclick="otvoriPratitelja(${z.id});return false">${z.pratitelj_id?'promijeni':'dodijeli'}</a></div>`:''}</td>
+      <td style="padding:6px 8px;text-align:center;white-space:nowrap">${x.rok||'–'}</td>
+      <td style="padding:6px 8px;text-align:right;white-space:nowrap">${fmtEUR(x.ugov)}</td><td style="padding:6px 8px;text-align:right;white-space:nowrap">${fmtEUR(x.fakt)}</td>
+      <td style="padding:6px 8px">${bar(x.pct)}<div style="font-size:11px;text-align:center">${x.pct}%</div></td>
+      <td style="padding:6px 8px;text-align:right;white-space:nowrap">${fmtEUR(x.plac)}${x.kasni?`<div style="font-size:11px;color:#c0392b">${x.kasni} kasni</div>`:''}</td>
+      <td style="padding:6px 8px;text-align:center">${x.nO} / ${x.nR}</td><td style="padding:6px 8px;text-align:center;white-space:nowrap">${x.zadnji||'–'}</td>
+      <td style="padding:6px 8px;white-space:nowrap"><button class="btn bsm ${otv?'bp':'bs'}" onclick="pracOtvori(${z.id})"><i class="ti ti-${otv?'chevron-up':'list-details'}"></i> ${otv?'Zatvori':'Otpremnice i računi'}</button></td></tr>
+      ${otv?`<tr><td colspan="11" style="padding:0 8px 12px"><div id="prc-det-${z.id}"><div class="empty"><p>Učitavam…</p></div></div></td></tr>`:''}`; }).join('')}</tbody></table></div>`;
+  if(window._prcOtv){ const x=(window._prc||[]).find(y=>y.z.id===window._prcOtv); if(x) znRealizacijaHtml(x.z,x.ugov,'zn').then(h=>{ const d=document.getElementById('prc-det-'+x.z.id); if(d) d.innerHTML=h; }); }
+}
+function pracOtvori(id){ window._prcOtv=window._prcOtv===id?null:id; pracRender(); }
+
 function znReloadAll(){
   const act=n=>document.getElementById('page-'+n)?.classList.contains('active');
   if(act('zahtjevi-nabave')) loadZahtjeviNabave();
@@ -6808,7 +6887,7 @@ async function odNextUrbroj(yy){
   return `02/${yy}-JN-${mx+1}`;
 }
 function canUrediOdluku(){ const r=nabRucno(); if(r) return r==='radi'; return ['admin','javna_nabava'].includes(CU?.role);}
-function canOdluka(){ const r=nabRucno(); if(r) return r!=='ne'; return ['admin','direktor','javna_nabava'].includes(CU?.role);}
+function canOdluka(){ if(window._ovlStr==='odluke') return nabRazina('odluke')!=='ne'; const r=nabRucno(); if(r) return r!=='ne'; return ['admin','direktor','javna_nabava'].includes(CU?.role);}
 async function otvoriOdluku(id){
   if(!canOdluka()){showToast('Interna odluka je dostupna samo direktoru, voditelju javne nabave i administratoru','error');return;}
   const {data:z}=await SB.from('zahtjevi_nabave').select('*').eq('id',id).single(); if(!z) return;
