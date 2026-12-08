@@ -359,7 +359,7 @@ select{cursor:pointer}
         <div class="tbav" id="tAv"></div>
         <div><div style="font-weight:600;font-size:12px" id="tN"></div><div style="font-size:10px;opacity:.65" id="tR"></div></div>
       </div>
-      <button class="btb" id="btn-citaj" onclick="citajTablicu()" title="Čitaj tablicu naglas: Enter = sljedeći red, Backspace = prethodni, R = ponovi, Esc = kraj" style="margin-right:6px;background:rgba(255,255,255,.15)"><i class="ti ti-volume"></i></button><button class="btb" onclick="openChangePwd()" style="margin-right:6px;background:rgba(255,255,255,.15)"><i class="ti ti-key"></i> Lozinka</button><button class="btb" onclick="doLogout()"><i class="ti ti-logout"></i> Odjava</button>
+      <button class="btb" id="btn-poruke" onclick="sP('poruke')" title="Poruke i obavijesti" style="margin-right:6px;background:rgba(255,255,255,.15);position:relative"><i class="ti ti-mail"></i> Poruke <span id="por-bdg" style="display:none;background:#dc2626;color:#fff;border-radius:9px;padding:0 6px;font-size:11px;font-weight:700;margin-left:2px"></span></button><button class="btb" id="btn-citaj" onclick="citajTablicu()" title="Čitaj tablicu naglas: Enter = sljedeći red, Backspace = prethodni, R = ponovi, Esc = kraj" style="margin-right:6px;background:rgba(255,255,255,.15)"><i class="ti ti-volume"></i></button><button class="btb" onclick="openChangePwd()" style="margin-right:6px;background:rgba(255,255,255,.15)"><i class="ti ti-key"></i> Lozinka</button><button class="btb" onclick="doLogout()"><i class="ti ti-logout"></i> Odjava</button>
     </div>
   </div>
   <div id="sb-config-banner" style="display:none">
@@ -382,6 +382,7 @@ select{cursor:pointer}
           </select>
         </div>
         <div class="ni active" onclick="sP('dashboard')" id="nav-dashboard"><i class="ti ti-layout-dashboard"></i> Pregled</div>
+        <div class="ni" onclick="sP('poruke')" id="nav-poruke"><i class="ti ti-mail"></i> Poruke</div>
       </div>
       <div class="sg nsg" id="nsg-nabava">
         <div class="sgl">Nabava</div>
@@ -867,6 +868,13 @@ select{cursor:pointer}
         <div class="card"><div id="ug-list"><div class="empty"><i class="ti ti-gavel"></i><p>Klikni Pretraži</p></div></div></div>
       </div>
 
+      <div class="page" id="page-poruke">
+        <div class="ph"><div><div class="pt">Poruke</div><div class="ps">Poruke i obavijesti između korisnika Nabave</div></div>
+          <div class="phr"><button class="btn bp" onclick="porNova()"><i class="ti ti-pencil-plus"></i> Nova poruka</button></div></div>
+        <div style="display:flex;gap:6px;margin-bottom:12px"><button class="btn bp" id="por-tb-prim" onclick="porTab('prim')"><i class="ti ti-inbox"></i> Primljene</button><button class="btn bs" id="por-tb-posl" onclick="porTab('posl')"><i class="ti ti-send"></i> Poslane</button></div>
+        <div class="card" id="por-lista"></div>
+      </div>
+
       <div class="page" id="page-pracenje">
         <div class="ph"><div><div class="pt">Praćenje realizacije ugovora</div><div class="ps">Unos otpremnica i računa po ugovoru i praćenje koliko je ugovora izvršeno</div></div>
           <button class="btn bs" onclick="pracUcitaj()"><i class="ti ti-refresh"></i> Osvježi</button></div>
@@ -978,6 +986,10 @@ select{cursor:pointer}
 
 
 <!-- MODAL: Uvoz izmjene/dopune plana nabave -->
+<div class="mo" id="mo-pl"><div class="md mdlg" style="max-width:900px">
+  <div class="mhd"><div class="mtt"><i class="ti ti-mail"></i><span id="pl-mo-t">Poruka</span></div><button class="mcl" onclick="closeM('mo-pl')"><i class="ti ti-x"></i></button></div>
+  <div id="pl-mo-body"></div>
+</div></div>
 <div class="mo" id="mo-plan-uvoz">
   <div class="md" style="max-width:600px">
     <div class="mhd">
@@ -2172,7 +2184,7 @@ function sP(n){
   document.querySelectorAll(".ni").forEach(x=>x.classList.remove("active"));
   document.getElementById("page-"+n)?.classList.add("active");
   document.getElementById("nav-"+n)?.classList.add("active");
-  ({dashboard:rDash,unos:setupUnos,pregled:setupPre,djelatnici:setupDjel,raspored:setupRasp,org:rOrg,vrste:rVrste,korisnici:rKor,izvjestaj:setupIzv,ispis:setupIspis,bolovanje:setupBolovanje,audit:setupAudit,stimulacije:setupStimulacije,zahtjevnice:setupZahtjevnice,'zahtjevi-nabave':setupZahtjeviNabave,ugovori:setupUgovori,realizacija:setupRealizacija,narudzbenice:setupNarudzbenice,dobavljaci:setupDobavljaci,'postavke-tvrtke':setupPostavkeTvrtke,'sigurnosna-kopija':setupBackup,odluke:setupOdluke,obrisano:setupKos,'dnevnik-nabave':loadDnevnikNabave,'plan-nabave':setupPlanNabave,registar:setupRegistar,pracenje:setupPracenje})[n]?.();
+  ({dashboard:rDash,unos:setupUnos,pregled:setupPre,djelatnici:setupDjel,raspored:setupRasp,org:rOrg,vrste:rVrste,korisnici:rKor,izvjestaj:setupIzv,ispis:setupIspis,bolovanje:setupBolovanje,audit:setupAudit,stimulacije:setupStimulacije,zahtjevnice:setupZahtjevnice,'zahtjevi-nabave':setupZahtjeviNabave,ugovori:setupUgovori,realizacija:setupRealizacija,narudzbenice:setupNarudzbenice,dobavljaci:setupDobavljaci,'postavke-tvrtke':setupPostavkeTvrtke,'sigurnosna-kopija':setupBackup,odluke:setupOdluke,obrisano:setupKos,'dnevnik-nabave':loadDnevnikNabave,'plan-nabave':setupPlanNabave,registar:setupRegistar,pracenje:setupPracenje,poruke:setupPoruke})[n]?.();
 }
 
 function vJ(){
@@ -2254,6 +2266,7 @@ function nabRazinaZa(u,k){ if(u?.role==='admin') return 'radi'; const o=u?.ovlas
 function nabRazina(k){ return nabRazinaZa(CU,k); }
 function nabRucno(){ const k=window._ovlStr; if(!k||CU?.role==='admin') return null; return CU?.ovlasti?.[k]||null; } // ručno zadana razina za otvorenu stranicu
 function nabPrimijeniOvlasti(){
+  setTimeout(()=>{ try{ if(isLive()&&SB_USER?.id) porPokreni(); }catch(e){} },800);
   NOVL_KLJUCEVI.forEach(k=>{ const e=document.getElementById('nav-'+k); if(e) e.style.display=(nabRazina(k)==='ne'&&!(k==='pracenje'&&window._jePratitelj))?'none':''; });
   if(window._jePratitelj===undefined&&CU&&SB_USER?.id&&typeof SB!=='undefined'){ window._jePratitelj=false; SB.from('zahtjevi_nabave').select('id').eq('pratitelj_id',SB_USER.id).limit(1).then(r=>{ if(r.data?.length){ window._jePratitelj=true; nabPrimijeniOvlasti(); } }); }
   document.querySelectorAll('.sb .nsg').forEach(g=>{ g.style.display=[...g.querySelectorAll('.ni')].some(n=>n.style.display!=='none')?'':'none'; });
@@ -4081,7 +4094,7 @@ async function loadKorisnikProfile(){
   CU.jedinice= data.jedinice_nabava||data.jedinice_ids||[];
   CU.pjid    = data.prim_jed_nabava??data.prim_jed_id;
   CU.ovlasti = data.ovlasti_nabava||null;
-  window._jePratitelj=undefined;
+  window._jePratitelj=undefined; if(typeof _porTimer!=='undefined'&&_porTimer){ clearInterval(_porTimer); _porTimer=null; }
   document.getElementById('tN').textContent = CU.name;
   document.getElementById('tAv').textContent = CU.name.split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase();
   document.getElementById('tR').textContent = nazivUloge(CU.role);
@@ -4997,7 +5010,7 @@ async function loadZahtjevnice(){
         <td style="padding:8px 10px;text-align:center"><span class="${st.cls}">${st.lbl}</span></td>
         <td style="padding:8px 10px">
           <div style="display:flex;gap:4px;flex-wrap:wrap">
-            <button class="btn bsm bs" onclick="pregledZahtjevnica(${z.id})"><i class="ti ti-eye"></i> Pregled</button>
+            <button class="btn bsm bs" onclick="pregledZahtjevnica(${z.id})"><i class="ti ti-eye"></i> Pregled</button>${porBtn('zahtjevnice',z.id,'Zahtjevnica '+z.broj,z.created_by)}
             ${(z.status==='nova'||z.status==='odbijena')?`<button class="btn bsm bs" onclick="editZahtjevnica(${z.id})"><i class="ti ti-edit"></i>${z.status==='odbijena'?' Doradi':''}</button>`:''}
             ${(z.status==='kod_direktora'&&canApprove())?`<button class="btn bsm bp" onclick="odobriZahtjevnicu(${z.id},true)"><i class="ti ti-check"></i> Odobri</button><button class="btn bsm bd" onclick="odobriZahtjevnicu(${z.id},false)"><i class="ti ti-x"></i></button>`:''}
             ${(['kod_nabave','u_obradi'].includes(z.status)&&canProcessNabava())?`<button class="btn bsm bp" onclick="napraviNarudzbenicu(${z.id})"><i class="ti ti-shopping-cart"></i> Narudžb.</button>`:''}
@@ -5297,7 +5310,7 @@ async function loadNarudzbenice(){
         <td style="padding:8px 10px;text-align:center"><span class="${st.cls}">${st.lbl}</span></td>
         <td style="padding:8px 10px">
           <div style="display:flex;gap:4px;flex-wrap:wrap">
-            <button class="btn bsm bs" onclick="pregledNarudzbenica(${n.id})"><i class="ti ti-eye"></i> Pregled</button>
+            <button class="btn bsm bs" onclick="pregledNarudzbenica(${n.id})"><i class="ti ti-eye"></i> Pregled</button>${porBtn('narudzbenice',n.id,'Narudžbenica '+n.broj+(n.dobavljac_naziv?' – '+n.dobavljac_naziv:''),n.created_by)}
             ${((n.status==='nacrt'||n.status==='odbijena')&&canProcessNabava())?`<button class="btn bsm bs" onclick="editNarudzbenica(${n.id})"><i class="ti ti-edit"></i>${n.status==='odbijena'?' Doradi':''}</button>`:''}
             ${(n.status==='kod_direktora'&&canApprove())?`<button class="btn bsm bp" onclick="odobriNarudzbenicu(${n.id},true)"><i class="ti ti-check"></i> Odobri</button><button class="btn bsm bd" onclick="odobriNarudzbenicu(${n.id},false)"><i class="ti ti-x"></i></button>`:''}
             ${(n.status==='odobrena'&&canApprove())?`<button class="btn bsm bs" onclick="ponistiOdobrenjeNarudzbenice(${n.id})"><i class="ti ti-arrow-back-up"></i> Makni odobrenje</button>`:''}
@@ -5894,7 +5907,7 @@ async function loadZahtjeviNabave(){
           <td style="padding:8px 10px;text-align:right;white-space:nowrap">${fmtEUR(z.procijenjena_vrijednost)}</td>
           <td style="padding:8px 10px;text-align:center"><span class="${s.cls}">${s.lbl}</span></td>
           <td style="padding:8px 10px"><div style="display:flex;gap:4px;flex-wrap:wrap">
-            <button class="btn bsm bs" onclick="pregledZN(${z.id})"><i class="ti ti-eye"></i> Pregled</button>
+            <button class="btn bsm bs" onclick="pregledZN(${z.id})"><i class="ti ti-eye"></i> Pregled</button>${porBtn('zahtjevi-nabave',z.id,'Zahtjev za nabavu '+z.broj+(z.predmet?' – '+z.predmet:''),z.created_by)}
             ${znSmijeUrediti(z)?`<button class="btn bsm bs" onclick="editZN(${z.id})"><i class="ti ti-edit"></i>${z.status==='vracen'?' Doradi':''}</button>`:''}
             ${(z.status==='kod_direktora'&&canApprove())?`<button class="btn bsm bp" onclick="pregledZN(${z.id})"><i class="ti ti-check"></i> Odluka</button>`:''}
             ${(z.status==='odobren'&&canVoditiPostupak())?`<button class="btn bsm bp" onclick="otvoriPostupakZN(${z.id})"><i class="ti ti-gavel"></i> Postupak i ugovor</button>`:''}
@@ -6527,7 +6540,7 @@ async function loadUgovori(){
         <td style="padding:8px 10px;text-align:center"><span class="bdg ${us==='na_snazi'?'bgr':'bad'}">${ZN_UG_STATUS[us]||us}</span></td>
         <td style="padding:8px 10px">${z.pratitelj_ime?znEsc(z.pratitelj_ime):'<span style="color:#c0392b">–</span>'}</td>
         <td style="padding:8px 10px"><div style="display:flex;gap:4px;flex-wrap:wrap">
-          <button class="btn bsm bs" onclick="pregledZN(${z.id},'ugovor')"><i class="ti ti-eye"></i> Pregled</button>
+          <button class="btn bsm bs" onclick="pregledZN(${z.id},'ugovor')"><i class="ti ti-eye"></i> Pregled</button>${porBtn('ugovori',z.id,'Ugovor '+(z.ugovor_broj||z.broj)+(z.predmet?' – '+z.predmet:''),z.pratitelj_id||z.created_by)}
           ${canVoditiPostupak()?`<button class="btn bsm bs" onclick="otvoriPostupakZN(${z.id})"><i class="ti ti-edit"></i> Uredi</button><button class="btn bsm bs" onclick="otvoriAneks(${z.id})"><i class="ti ti-file-plus"></i> Aneks</button>`:''}
         </div></td></tr>`;
     }).join('')+`</tbody></table></div>`;
@@ -8094,6 +8107,150 @@ async function usporediVerzije(){
 
     ${!dodano.length&&!izmijenjeno.length&&!uklonjeno.length?'<div class="empty"><p>Nema razlika između odabranih verzija.</p></div>':''}
   `;
+}
+
+
+
+// ══ PORUKE (odvojene od Evidencije) ══
+window.POR_APP='nabava';
+window.POR_GRUPE=[['Voditelji i rukovoditelji',k=>['korisnik','voditelj','rukovoditelj'].includes(k.role)],['Nabava',k=>k.role==='nabava'||k.role==='javna_nabava'],['Direktor',k=>k.role==='direktor'],['Administratori',k=>k.role==='admin'],['Svi korisnici',k=>true]];
+window.POR_OTVORI={zahtjevnice:id=>pregledZahtjevnica(id),narudzbenice:id=>pregledNarudzbenica(id),'zahtjevi-nabave':id=>pregledZN(id),ugovori:id=>pregledZN(id,'ugovor')};
+function hEsc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function porBtn(str,id,naziv,zaId){ return `<button class="btn bsm bs" title="Pošalji poruku o ovome" data-n="${hEsc(naziv)}" onclick="porODokumentu('${str}',${id},this.dataset.n,'${zaId||''}')"><i class="ti ti-mail"></i></button>`; }
+
+
+// ══════════════════════════ PORUKE I OBAVIJESTI ══════════════════════════
+let _porKor=null, _porTimer=null;
+async function porKorisnici(){ if(_porKor) return _porKor;
+  const {data}=await SB.from('korisnici').select('id,name,role,jedinice_ids,aktivan').order('name'); _porKor=(data||[]).filter(k=>k.aktivan!==false); return _porKor; }
+const POR_ULOGA={admin:'Administrator',direktor:'Direktor',obracun:'Obračun plaće',korisnik:'Voditelj',voditelj:'Voditelj',rukovoditelj:'Rukovoditelj',javna_nabava:'Javna nabava',nabava:'Nabava'};
+// Poruke Evidencije i Nabave su potpuno odvojene: svaka aplikacija vidi i šalje samo svoje (stupac app).
+const POR_APP=window.POR_APP||'evidencija';
+function porVezaHtml(v){ if(!v?.stranica) return ''; const app=v.app||'evidencija';
+  if(app!==POR_APP||!document.getElementById('page-'+v.stranica)) return `<span style="font-size:12px;color:var(--text3);align-self:center">Otvorite u aplikaciji ${app==='nabava'?'Nabava':'Evidencija'}: ${hEsc(v.naziv||v.stranica)}</span>`;
+  return `<button class="btn bs" onclick="porOtvoriVezu()"><i class="ti ti-external-link"></i> Otvori ${hEsc(v.naziv||'stranicu')}</button>`; }
+function porOtvoriVezu(){ const v=window._porVeza; if(!v) return; closeM('mo-pl'); sP(v.stranica); if(v.id&&window.POR_OTVORI?.[v.stranica]) setTimeout(()=>{ try{ window.POR_OTVORI[v.stranica](v.id); }catch(e){} },600); }
+// poruka vezana uz dokument (npr. zahtjevnica) – otvara novu poruku s naslovom i vezom
+function porODokumentu(stranica,id,naziv,zaId){ porNova({za:zaId&&zaId!==SB_USER?.id?[zaId]:[],naslov:naziv,veza:{app:POR_APP,stranica,id,naziv}}); }
+async function porBadge(){
+  const b=document.getElementById('por-bdg'); if(!b||!isLive()||!SB_USER?.id) return;
+  try{ const {count}=await SB.from('poruke').select('id',{count:'exact',head:true}).eq('za_id',SB_USER.id).eq('app',POR_APP).is('procitano_at',null).eq('obrisao_primatelj',false);
+    b.textContent=count||''; b.style.display=count?'':'none';
+    if(count&&window._porZadnji!==undefined&&count>window._porZadnji) showToast(`Nova poruka (${count} nepročitanih)`,'info'); window._porZadnji=count||0; }catch(e){}
+}
+function porPokreni(){ if(_porTimer) return; porBadge(); _porTimer=setInterval(porBadge,60000); }
+function porDat(s){ const d=new Date(s); return d.toLocaleDateString('hr-HR')+' '+d.toLocaleTimeString('hr-HR',{hour:'2-digit',minute:'2-digit'}); }
+
+async function setupPoruke(){ window._porTab=window._porTab||'prim'; porTab(window._porTab); }
+async function porTab(t){
+  window._porTab=t;
+  ['prim','posl'].forEach(x=>{ const b=document.getElementById('por-tb-'+x); if(b){ b.classList.toggle('bp',x===t); b.classList.toggle('bs',x!==t); } });
+  const el=document.getElementById('por-lista'); el.innerHTML='<div class="empty"><p>Učitavam…</p></div>';
+  const uid=SB_USER?.id;
+  let q=SB.from('poruke').select('*').eq('app',POR_APP).order('created_at',{ascending:false}).limit(300);
+  q=t==='prim'?q.eq('za_id',uid).eq('obrisao_primatelj',false):q.eq('od_id',uid).eq('obrisao_posiljatelj',false);
+  const {data,error}=await q; if(error){ el.innerHTML=`<div class="al ald">${hEsc(error.message)}</div>`; return; }
+  let L=data||[];
+  if(t==='posl'){ // ista poruka poslana na više primatelja – prikaži jednom
+    const g={}; L.forEach(p=>{ const k=p.created_at.slice(0,19)+'|'+p.naslov; (g[k]=g[k]||{...p,primatelji:[]}).primatelji.push({ime:p.za_ime,proc:!!p.procitano_at,id:p.id}); }); L=Object.values(g); }
+  L.forEach(p=>p.ids=p.primatelji?p.primatelji.map(x=>x.id):[p.id]);
+  window._porL=L;
+  if(!L.length){ el.innerHTML=`<div class="empty"><i class="ti ti-mail"></i><p>${t==='prim'?'Nemate poruka.':'Niste poslali nijednu poruku.'}</p></div>`; return; }
+  el.innerHTML=`<div style="display:flex;gap:10px;align-items:center;padding:8px 6px;border-bottom:1px solid var(--border);font-size:12.5px">
+     <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="por-svi" style="width:auto" onchange="document.querySelectorAll('.por-oz').forEach(c=>c.checked=this.checked);porOzn()"> Označi sve</label>
+     <button class="btn bxs bs" id="por-obr-ozn" style="display:none" onclick="porObrisiOznacene()"><i class="ti ti-trash"></i> Obriši označene</button></div>
+    <table style="width:100%;border-collapse:collapse;font-size:13px">${L.map((p,i)=>`<tr style="border-bottom:1px solid var(--border);cursor:pointer;${t==='prim'&&!p.procitano_at?'font-weight:700;background:#f2f7ff':''}" onclick="porOtvori(${i})">
+     <td style="padding:8px 4px 8px 6px;width:22px" onclick="event.stopPropagation()"><input type="checkbox" class="por-oz" value="${i}" style="width:auto" onchange="porOzn()"></td>
+     <td style="padding:8px 6px;width:24px">${p.vrsta==='obavijest'?'<i class="ti ti-bell" style="color:#b45309"></i>':'<i class="ti ti-mail"></i>'}</td>
+     <td style="padding:8px 6px;white-space:nowrap">${hEsc(t==='prim'?(p.od_ime||'?'):(p.primatelji.length>1?`${p.primatelji.length} primatelja`:p.primatelji[0].ime||'?'))}</td>
+     <td style="padding:8px 6px">${hEsc(p.naslov)}<span style="font-weight:400;color:var(--text3)"> – ${hEsc((p.tekst||'').replace(/\s+/g,' ').slice(0,90))}</span></td>
+     <td style="padding:8px 6px;white-space:nowrap;font-size:11.5px;color:var(--text3);text-align:right">${porDat(p.created_at)}${t==='posl'?`<br>pročitalo ${p.primatelji.filter(x=>x.proc).length}/${p.primatelji.length}`:''}</td>
+     <td style="padding:8px 6px;width:30px" onclick="event.stopPropagation()"><button class="btn bxs bs" title="Obriši" onclick="porObrisiRed(${i})"><i class="ti ti-trash"></i></button></td></tr>`).join('')}</table>`;
+}
+async function porOtvori(i){
+  const p=window._porL[i], t=window._porTab, prim=t==='prim';
+  if(prim&&!p.procitano_at){ await SB.from('poruke').update({procitano_at:new Date().toISOString()}).eq('id',p.id); p.procitano_at=new Date().toISOString(); porBadge(); }
+  window._porVeza=p.veza||null; const veza=porVezaHtml(p.veza);
+  document.getElementById('pl-mo-t').textContent=p.naslov;
+  document.getElementById('pl-mo-body').innerHTML=`<div style="font-size:12.5px;color:var(--text2);margin-bottom:10px">${prim?`Od: <b>${hEsc(p.od_ime||'')}</b>`:`Za: <b>${hEsc(p.primatelji.map(x=>x.ime+(x.proc?' ✓':'')).join(', '))}</b>`} · ${porDat(p.created_at)}</div>
+    <div style="white-space:pre-wrap;font-size:13.5px;line-height:1.5;background:var(--bg3);border-radius:var(--r);padding:12px">${hEsc(p.tekst||'')}</div>
+    <div class="mft"><button class="btn bs" onclick="porObrisiRed(${i})"><i class="ti ti-trash"></i> Obriši</button>${!prim&&p.primatelji.some(x=>!x.proc)?`<button class="btn bs" title="Briše poruku i kod primatelja koji je još nisu pročitali" onclick="porPovuci(${i})"><i class="ti ti-arrow-back"></i> Povuci kod primatelja</button>`:''}${veza}<button class="btn bs" onclick="closeM('mo-pl')">Zatvori</button>
+    ${prim?`<button class="btn bp" onclick="porOdgovori(${i})"><i class="ti ti-arrow-back-up"></i> Odgovori</button>`:''}</div>`;
+  openM('mo-pl'); if(prim) porTab('prim');
+}
+function porOdgovori(i){ const p=window._porL[i]; porNova({za:[p.od_id],naslov:(/^Re: /.test(p.naslov)?'':'Re: ')+p.naslov,odg:p.id,veza:p.veza||null}); }
+// Brisanje: primatelj briše iz svojih primljenih, pošiljatelj iz svojih poslanih (kod drugoga poruka ostaje).
+async function porObrisi(ids,tab){ tab=tab||window._porTab;
+  const {error}=await SB.from('poruke').update(tab==='prim'?{obrisao_primatelj:true}:{obrisao_posiljatelj:true}).in('id',ids);
+  if(error){ alert('Brisanje nije uspjelo: '+error.message); return false; } return true; }
+async function porObrisiRed(i){ const p=window._porL[i]; if(!p) return; if(!confirm('Obrisati poruku „'+p.naslov+'”?')) return;
+  if(await porObrisi(p.ids)){ closeM('mo-pl'); showToast('Poruka obrisana','success'); porTab(window._porTab); porBadge(); } }
+function porOzn(){ const n=document.querySelectorAll('.por-oz:checked').length, b=document.getElementById('por-obr-ozn'); if(b){ b.style.display=n?'':'none'; b.innerHTML=`<i class="ti ti-trash"></i> Obriši označene (${n})`; } }
+async function porObrisiOznacene(){ const I=[...document.querySelectorAll('.por-oz:checked')].map(c=>+c.value); if(!I.length) return;
+  if(!confirm(`Obrisati ${I.length} poruk${I.length===1?'u':(I.length<5?'e':'a')}?`)) return;
+  const ids=I.flatMap(i=>window._porL[i]?.ids||[]); if(await porObrisi(ids)){ showToast(`Obrisano: ${I.length}`,'success'); porTab(window._porTab); porBadge(); } }
+async function porPovuci(i){ const p=window._porL[i]; const ids=p.primatelji.filter(x=>!x.proc).map(x=>x.id);
+  if(!confirm(`Povući poruku kod ${ids.length} primatelja koji je još nisu pročitali? Kod njih će nestati.`)) return;
+  const {error}=await SB.from('poruke').update({obrisao_primatelj:true}).in('id',ids); if(error){ alert(error.message); return; }
+  closeM('mo-pl'); showToast(`Povučeno kod ${ids.length} primatelja`,'success'); porTab('posl'); }
+
+async function porNova(o={}){
+  const K=(await porKorisnici()).filter(k=>k.id!==SB_USER?.id), sel=new Set(o.za||[]);
+  const grupe=window.POR_GRUPE||[['Svi voditelji',k=>k.role==='korisnik'],['Obračun plaće',k=>k.role==='obracun'],['Direktor',k=>k.role==='direktor'],['Administratori',k=>k.role==='admin'],['Svi korisnici',k=>true]];
+  window._porNovaVeza=o.veza||null;
+  window._porGrupe=grupe;
+  document.getElementById('pl-mo-t').textContent='Nova poruka';
+  document.getElementById('pl-mo-body').innerHTML=`
+    <div class="fg"><label class="fl">Primatelji</label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">${grupe.map((g,i)=>`<button type="button" class="btn bxs bs" onclick="porGrupa(${i})">+ ${g[0]}</button>`).join('')}<button type="button" class="btn bxs bs" onclick="document.querySelectorAll('.por-za').forEach(c=>c.checked=false);porBroj()">Očisti</button></div>
+      <input id="por-trazi" placeholder="Traži korisnika…" oninput="porFilter()" style="margin-bottom:6px">
+      <div id="por-kor" style="max-height:200px;overflow:auto;border:1px solid var(--border2);border-radius:var(--r);padding:6px;columns:2;font-size:12.5px">
+        ${K.map(k=>`<label style="display:flex;gap:6px;align-items:center;break-inside:avoid;margin-bottom:3px" data-n="${hEsc((k.name||'').toLowerCase())}"><input type="checkbox" class="por-za" value="${k.id}" data-ime="${hEsc(k.name||'')}" style="width:auto" ${sel.has(k.id)?'checked':''} onchange="porBroj()"> ${hEsc(k.name||'')} <span style="color:var(--text3);font-size:11px">${POR_ULOGA[k.role]||k.role}</span></label>`).join('')}
+      </div><div class="fh" id="por-broj"></div></div>
+    ${o.veza?`<div style="font-size:12px;color:var(--text2);margin:-4px 0 8px"><i class="ti ti-link"></i> Uz poruku ide poveznica: <b>${hEsc(o.veza.naziv||'')}</b></div>`:''}
+    <div class="fg"><label class="fl">Naslov</label><input id="por-nas" value="${hEsc(o.naslov||'')}"></div>
+    <div class="fg"><label class="fl">Poruka</label><textarea id="por-txt" rows="7" style="width:100%">${hEsc(o.tekst||'')}</textarea></div>
+    <div id="por-a"></div>
+    <div class="mft"><button class="btn bs" onclick="closeM('mo-pl')">Odustani</button><button class="btn bp" onclick="porPosaljiIzForme(${o.odg||'null'})"><i class="ti ti-send"></i> Pošalji</button></div>`;
+  openM('mo-pl'); porBroj();
+}
+function porGrupa(i){ const f=window._porGrupe[i][1]; const ids=new Set((_porKor||[]).filter(f).map(k=>k.id)); document.querySelectorAll('.por-za').forEach(c=>{ if(ids.has(c.value)) c.checked=true; }); porBroj(); }
+function porFilter(){ const q=document.getElementById('por-trazi').value.toLowerCase(); document.querySelectorAll('#por-kor label').forEach(l=>l.style.display=l.dataset.n.includes(q)?'':'none'); }
+function porBroj(){ const n=document.querySelectorAll('.por-za:checked').length; document.getElementById('por-broj').textContent=n?`Odabrano: ${n}`:''; }
+async function porPosaljiIzForme(odg){
+  const za=[...document.querySelectorAll('.por-za:checked')].map(c=>({id:c.value,ime:c.dataset.ime}));
+  const nas=document.getElementById('por-nas').value.trim(), txt=document.getElementById('por-txt').value.trim();
+  if(!za.length||!nas){ document.getElementById('por-a').innerHTML='<div class="al alw">Odaberite primatelja i upišite naslov.</div>'; return; }
+  const ok=await porPosalji(za,nas,txt,{odgovor_na:odg,veza:window._porNovaVeza||null});
+  if(ok){ closeM('mo-pl'); showToast(`Poruka poslana (${za.length})`,'success'); if(document.getElementById('page-poruke')?.classList.contains('active')) porTab(window._porTab||'prim'); }
+}
+async function porPosalji(za,naslov,tekst,o={}){
+  const t=new Date().toISOString();
+  const rows=za.map(z=>({od_id:SB_USER.id,od_ime:CU?.name||'',za_id:z.id,za_ime:z.ime||'',naslov,tekst,vrsta:o.vrsta||'poruka',veza:o.veza||null,odgovor_na:o.odgovor_na||null,obrisao_primatelj:false,obrisao_posiljatelj:false,app:POR_APP,created_at:t}));
+  const {error}=await SB.from('poruke').insert(rows);
+  if(error){ alert('Poruka nije poslana: '+error.message); return false; } return true;
+}
+
+// ── Obavijest voditeljima: prekovremeni sati upisani u evidenciju bez (odobrenog) zahtjeva ──
+async function prekObavijestiVoditeljima(){
+  const U=window._prekUsp; if(!U) return;
+  const L=U.L.filter(x=>x.razP>0||x.razN>0); if(!L.length){ alert('Nema razlika za obavijest.'); return; }
+  const K=await porKorisnici(); const vod=jid=>K.filter(k=>k.role==='korisnik'&&(k.jedinice_ids||[]).includes(jid));
+  const poVod={}, bez=[];
+  L.forEach(x=>{ const jid=gAJ(x.d.id,U.god,U.mj), V=vod(jid); if(!V.length) bez.push(`${dF(x.d)} (${jN(jid)})`); V.forEach(v=>{ (poVod[v.id]=poVod[v.id]||{v,st:[]}).st.push(x); }); });
+  const n=Object.keys(poVod).length;
+  if(!n){ alert('Za te jedinice nema upisanih voditelja.'); return; }
+  if(!confirm(`Poslati obavijest ${n} voditelj${n===1?'u':'a'} za ${L.length} djelatnika?${bez.length?`\n\nBez voditelja u aplikaciji: ${bez.join(', ')}`:''}`)) return;
+  const mjN=MJ_HR[U.mj-1].toLowerCase();
+  let ok=0;
+  for(const {v,st} of Object.values(poVod)){
+    const tekst=`Poštovani,\n\nu evidenciji radnog vremena za ${mjN} ${U.god}. upisani su sati prekovremenog rada (ili rada subotom, nedjeljom i blagdanom) za koje nema odobrenog zahtjeva:\n\n`+
+      st.map(x=>`• ${dF(x.d)}: ${[x.razP>0?`${prekH(x.razP)} h prekovremeno/subota`:'',x.razN>0?`${prekH(x.razN)} h nedjelja/blagdan`:''].filter(Boolean).join(', ')}${x.dani?.length?` (${x.dani.join(', ')})`:''}`).join('\n')+
+      `\n\nMolimo napišite i pošaljite zahtjeve za prekovremeni rad (izbornik Prekovremeni rad → Novi zahtjev) ili ispravite sate u evidenciji.\n\n${CU?.name||''}`;
+    if(await porPosalji([{id:v.id,ime:v.name}],`Nedostaju zahtjevi za prekovremeni rad – ${mjN} ${U.god}.`,tekst,{vrsta:'obavijest',veza:{stranica:'prek',naziv:'Prekovremeni rad',god:U.god,mj:U.mj}})) ok++;
+  }
+  showToast(`Obavijest poslana voditeljima: ${ok}`,'success');
+  addAuditLog?.({userName:CU?.name,action:'poruka_prek_obavijest',target:`${U.mj}/${U.god}`,details:`${ok} voditelja, ${L.length} djelatnika`});
 }
 
 
