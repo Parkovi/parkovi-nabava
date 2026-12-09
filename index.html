@@ -325,6 +325,53 @@ select{cursor:pointer}
 .sb-mode-badge{padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}
 .sb-mode-local{background:#fff3cd;color:#856404;border:1px solid #ffc107}
 .sb-mode-live{background:#d4edda;color:#155724;border:1px solid #c3e6cb}
+/* ── Mobilni prikaz (mobitel, uski ekran) ── */
+#mob-menu,#sb-ov{display:none}
+@media (max-width:820px){
+  .tb{padding:0 .5rem!important;gap:6px}
+  .tbb{gap:8px!important;min-width:0}
+  .tbb>div:last-child{display:none}
+  .tbu>div:last-child{display:none}
+  .tbr{gap:4px!important}
+  .btb{padding:7px 9px!important;font-size:0!important;margin-right:0!important}
+  .btb i{font-size:19px!important}
+  #por-bdg{font-size:11px!important}
+  #mob-menu{display:flex!important}
+  .sb{position:fixed!important;top:50px;left:0;bottom:0;width:280px!important;max-width:86vw;z-index:260;transform:translateX(-105%);transition:transform .2s;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+  body.sb-open .sb{transform:none}
+  body.sb-open #sb-ov{display:block;position:fixed;inset:50px 0 0 0;background:rgba(0,0,0,.35);z-index:255}
+  .ni{padding:11px 1rem!important;font-size:14.5px!important}
+  .mn{padding:.7rem!important}
+  .ph{flex-direction:column;align-items:stretch!important;gap:.6rem!important}
+  .ph>div{flex-wrap:wrap}
+  .card{padding:.8rem!important}
+  .mn table{display:block;overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+  .mn table td:first-child,.mn table th:first-child{position:sticky;left:0;background:var(--bg2);z-index:1}
+  .mn [style*="grid-template-columns"]{grid-template-columns:1fr!important}
+  input,select,textarea{font-size:16px!important}
+  .btn{min-height:36px}
+  .mo{padding:.3rem!important;align-items:flex-start!important}
+  .md{padding:1rem!important;width:100%!important;max-height:96vh!important}
+  /* unos sati: dan po dan */
+  #mob-dan-nav{display:flex;gap:6px;align-items:center;margin:.4rem 0 .7rem;flex-wrap:wrap}
+  #mob-dan-nav select{flex:1;min-width:150px}
+  #mob-dan-nav .btn{min-width:44px;justify-content:center}
+  .mn table.mtb.mob-dan{display:block;overflow:visible;min-width:0!important;width:100%!important}
+  .mwp:has(table.mob-dan){overflow:visible}
+  table.mob-dan tr.mob-akt{width:auto!important}
+  table.mob-dan thead{display:none}
+  table.mob-dan tbody{display:block}
+  table.mob-dan tr{display:none}
+  table.mob-dan tr.mob-akt{display:block;border:1px solid var(--border);border-radius:10px;padding:.6rem .7rem;background:var(--bg2)}
+  table.mob-dan td{display:flex!important;justify-content:space-between;align-items:center;gap:10px;padding:5px 0!important;border:none!important;position:static!important;background:none!important}
+  table.mob-dan td::before{content:attr(data-l);font-size:13.5px;color:var(--text2);text-align:left}
+  table.mob-dan td.sc{font-size:16px;font-weight:700;border-bottom:1px solid var(--border)!important;margin-bottom:4px}
+  table.mob-dan td.sc::before{content:''}
+  table.mob-dan td input{width:120px!important;flex:0 0 120px;text-align:right;border:1px solid var(--border2,#c9c3b8)!important;border-radius:8px!important;padding:6px 8px!important;background:var(--bg,#fff)!important;height:40px}
+  table.mob-dan td.sc{justify-content:flex-start}
+  table.mob-dan:not(.mob-sve) td.mob-ost{display:none!important}
+  .mob-sve-btn{width:100%;margin-top:6px;justify-content:center}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -351,6 +398,7 @@ select{cursor:pointer}
 <div id="app">
   <div class="tb">
     <div class="tbb">
+      <button class="btb" id="mob-menu" onclick="document.body.classList.toggle('sb-open')" title="Izbornik"><i class="ti ti-menu-2"></i></button>
       <div class="tbi"><i class="ti ti-shopping-cart"></i></div>
       <div><div style="font-size:13px;font-weight:700">Parkovi i nasadi d.o.o.</div><div style="font-size:10px;opacity:.6;margin-top:1px">Sustav nabave 2026. &middot; v20.15-A</div></div>
     </div>
@@ -373,6 +421,7 @@ select{cursor:pointer}
     </div>
     <span class="sb-mode-badge sb-mode-local" id="sb-mode-badge">● Lokalno</span>
   </div>
+  <div id="sb-ov" onclick="document.body.classList.remove('sb-open')"></div>
   <div class="ab">
     <div class="sb">
       <div class="sg">
@@ -8268,6 +8317,47 @@ async function prekObavijestiVoditeljima(){
   addAuditLog?.({userName:CU?.name,action:'poruka_prek_obavijest',target:`${U.mj}/${U.god}`,details:`${ok} voditelja, ${L.length} djelatnika`});
 }
 
+
+// ══ MOBILNI PRIKAZ ══
+function mobJe(){ return window.matchMedia('(max-width:820px)').matches; }
+document.addEventListener('click',e=>{ if(e.target.closest('.sb .ni')) document.body.classList.remove('sb-open'); });
+// Unos sati na mobitelu: jedan dan kao kartica, strelicama na sljedeći/prethodni dan
+function mobUnos(){
+  const w=document.getElementById('uw'); const t=w&&w.querySelector('table.mtb'); const stari=document.getElementById('mob-dan-nav');
+  if(!t){ if(stari) stari.remove(); return; }
+  if(!mobJe()||window._mobCijeli){ t.classList.remove('mob-dan'); if(stari&&!mobJe()){ stari.remove(); document.getElementById('mob-sve-btn')?.remove(); } if(mobJe()) mobUnosNav(t); return; }
+  const H=[...t.querySelectorAll('thead th')].map(x=>x.title&&x.title!==x.textContent.trim()?`${x.title} (${x.textContent.trim()})`:x.textContent.trim());
+  t.querySelectorAll('tbody tr').forEach(tr=>{ let i=0; [...tr.children].forEach(td=>{ td.dataset.l=H[i]||''; i+=td.colSpan||1; }); });
+  // glavne vrste uvijek, ostale samo ako imaju upisane sate (ili na „Sve vrste”)
+  const GL=['RAD','NOC','PREK','NEDB','GO','BO'];
+  t.querySelectorAll('tr[data-dan]').forEach(tr=>[...tr.children].forEach((td,i)=>{ if(i<3) return; const inp=td.querySelector('input[id^="s"]'); const c=inp?inp.id.split('_').slice(1).join('_'):'';
+    td.classList.toggle('mob-ost',!GL.includes(c)&&!(inp&&inp.value)); }));
+  t.classList.add('mob-dan'); mobUnosNav(t);
+}
+function mobUnosNav(t){
+  const R=[...t.querySelectorAll('tr[data-dan]')]; if(!R.length) return;
+  const god=+document.getElementById('ug')?.value, mj=+document.getElementById('um')?.value, sad=new Date();
+  let d=window._mobDan; if(!d||d>R.length) d=(sad.getFullYear()===god&&sad.getMonth()+1===mj)?sad.getDate():1;
+  window._mobDan=d;
+  let nav=document.getElementById('mob-dan-nav');
+  if(!nav){ nav=document.createElement('div'); nav.id='mob-dan-nav'; t.parentNode.insertBefore(nav,t); }
+  const cij=!!window._mobCijeli;
+  nav.innerHTML=cij?`<button class="btn bs" onclick="window._mobCijeli=false;mobUnos()"><i class="ti ti-calendar-event"></i> Unos dan po dan</button>`:
+    `<button class="btn bs" onclick="mobDan(-1)">‹</button><select onchange="window._mobDan=+this.value;mobDanPrikazi()">${R.map(r=>`<option value="${r.dataset.dan}"${+r.dataset.dan===d?' selected':''}>${r.querySelector('td.sc')?.textContent.trim()}</option>`).join('')}</select><button class="btn bs" onclick="mobDan(1)">›</button><button class="btn bs" onclick="window._mobCijeli=true;mobUnos()" title="Cijeli mjesec u tablici"><i class="ti ti-table"></i></button>`;
+  let sb=document.getElementById('mob-sve-btn');
+  if(!cij){ if(!sb){ sb=document.createElement('button'); sb.id='mob-sve-btn'; sb.className='btn bs mob-sve-btn'; t.parentNode.insertBefore(sb,t.nextSibling);
+      sb.onclick=()=>{ t.classList.toggle('mob-sve'); sb.innerHTML=t.classList.contains('mob-sve')?'Prikaži samo glavne vrste':'Prikaži sve vrste rada i odsutnosti'; }; }
+    sb.innerHTML=t.classList.contains('mob-sve')?'Prikaži samo glavne vrste':'Prikaži sve vrste rada i odsutnosti'; }
+  else if(sb) sb.remove();
+  mobDanPrikazi();
+}
+function mobDanPrikazi(){ const t=document.querySelector('#uw table.mtb'); if(!t) return; const d=window._mobDan;
+  t.querySelectorAll('tr[data-dan]').forEach(r=>r.classList.toggle('mob-akt',+r.dataset.dan===d));
+  const s=document.querySelector('#mob-dan-nav select'); if(s) s.value=String(d); }
+function mobDan(k){ const t=document.querySelector('#uw table.mtb'); if(!t) return; const n=t.querySelectorAll('tr[data-dan]').length;
+  window._mobDan=Math.min(n,Math.max(1,(window._mobDan||1)+k)); mobDanPrikazi(); }
+if(typeof loadUF==='function'){ const _loadUF=loadUF; loadUF=function(){ const r=_loadUF.apply(this,arguments); try{ mobUnos(); }catch(e){ console.error(e); } return r; }; }
+{ let tm; window.addEventListener('resize',()=>{ clearTimeout(tm); tm=setTimeout(()=>{ try{ mobUnos(); }catch(e){} },250); }); }
 
 </script>
 </body>
