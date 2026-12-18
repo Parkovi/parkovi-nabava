@@ -8365,8 +8365,11 @@ if(typeof loadUF==='function'){ const _loadUF=loadUF; loadUF=function(){ const r
 const EK_APP=window.POR_APP||'evidencija';
 const EK_ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]};
 const EK={ch:null,stream:null,peers:{},gled:{},vod:null,pc:null,q:[],gleda:false};
-function ekMozeDijeliti(){ return CU?.role==='admin'&&!!navigator.mediaDevices?.getDisplayMedia; }
-function ekIme(){ return CU?.name||CU?.ime||'Administrator'; }
+let EK_KAO=null; // prikaz aplikacije kao drugi korisnik: {pravi: kopija pravog CU}
+function ekPravi(){ return EK_KAO?EK_KAO.pravi:CU; }
+function ekMozeDijeliti(){ return ekPravi()?.role==='admin'&&!!navigator.mediaDevices?.getDisplayMedia; }
+function ekIme(){ const c=ekPravi(); return c?.name||c?.ime||'Administrator'; }
+function ekJaSam(){ return SB_USER?.id; }
 function ekPosalji(p){ if(EK.ch) EK.ch.send({type:'broadcast',event:'sig',payload:{...p,od:SB_USER?.id}}); }
 function ekSpoji(){
   const b=document.getElementById('btn-ekran'); if(b) b.style.display=ekMozeDijeliti()?'':'none';
@@ -8381,24 +8384,47 @@ function ekIce(pc,c){ if(!c) return; if(pc.remoteDescription) pc.addIceCandidate
 async function ekIceIsprazni(pc){ for(const c of pc._q||[]) await pc.addIceCandidate(c).catch(()=>{}); pc._q=[]; }
 
 // ── administrator ──
-function ekPokreni(){
+async function ekPokreni(){
   if(EK.stream){ ekZaustavi(); return; }
   if(!ekMozeDijeliti()){ alert('Dijeljenje ekrana radi u Chromeu ili Edgeu na računalu.'); return; }
+  let K=[]; try{ K=(await porKorisnici()).filter(k=>k.id!==SB_USER?.id); }catch(e){}
+  window._ekK=K;
+  const ul=r=>{ try{ return POR_ULOGA[r]||r; }catch(e){ return r; } };
   document.getElementById('pl-mo-t').textContent='Prikaži moj ekran korisnicima';
   document.getElementById('pl-mo-body').innerHTML=`<div class="mb">
-    <p style="margin:0 0 10px">Svi prijavljeni korisnici ove aplikacije dobit će obavijest i moći će gledati vaš ekran. Oni samo gledaju – ne mogu ništa kliknuti.</p>
-    <p style="margin:0 0 12px;font-size:12.5px;color:var(--text2)">Nakon klika preglednik pita <b>što želite dijeliti</b>. Najbolje je odabrati <b>karticu</b> s aplikacijom (tada se ne vide druge stvari s vašeg računala).</p>
+    <div class="fg"><label class="fl">Prikaži aplikaciju kao</label>
+      <select id="ek-kao" onchange="ekKaoOdabran()"><option value="">mene (administrator – vidi se sve)</option>${K.map(k=>`<option value="${k.id}">${hEsc(k.name)} – ${hEsc(ul(k.role))}</option>`).join('')}</select>
+      <div style="font-size:12px;color:var(--text2);margin-top:4px">Ako odaberete korisnika, aplikacija vam se prikaže točno kao njemu: njegov izbornik, jedinice i djelatnici. Promjene koje tada napravite stvarno se spremaju.</div></div>
+    <div class="fg"><label class="fl">Poziv za gledanje dobiva</label>
+      <label style="display:flex;gap:6px;align-items:center;font-size:13.5px;margin-bottom:4px"><input type="radio" name="ek-za" value="svi" checked style="width:auto" onchange="ekZaPrikazi()"> svi prijavljeni korisnici</label>
+      <label style="display:flex;gap:6px;align-items:center;font-size:13.5px"><input type="radio" name="ek-za" value="odabrani" style="width:auto" onchange="ekZaPrikazi()"> samo odabrani</label>
+      <div id="ek-za-lista" style="display:none;margin-top:6px">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"><button class="btn bxs bs" type="button" onclick="ekZaGrupa(k=>['korisnik','voditelj','rukovoditelj'].includes(k.role))">+ Svi voditelji</button><button class="btn bxs bs" type="button" onclick="ekZaGrupa(k=>true)">+ Svi</button><button class="btn bxs bs" type="button" onclick="document.querySelectorAll('.ek-za').forEach(c=>c.checked=false)">Očisti</button>
+          <input id="ek-trazi" placeholder="Traži…" oninput="ekZaFilter(this.value)" style="flex:1;min-width:120px"></div>
+        <div style="max-height:200px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:6px">${K.map(k=>`<label class="ek-zl" data-n="${hEsc((k.name||'').toLowerCase())}" style="display:flex;gap:6px;align-items:center;font-size:13px;padding:2px 0"><input type="checkbox" class="ek-za" value="${k.id}" style="width:auto"> ${hEsc(k.name)} <span style="color:var(--text3);font-size:11.5px">${hEsc(ul(k.role))}</span></label>`).join('')}</div></div></div>
+    <p style="margin:10px 0 8px;font-size:12.5px;color:var(--text2)">Nakon klika preglednik pita <b>što želite dijeliti</b>. Odaberite <b>karticu</b> s aplikacijom – tada se ne vide druge stvari s vašeg računala. Gledatelji samo gledaju, ne mogu ništa kliknuti.</p>
     <label style="display:flex;gap:8px;align-items:center;font-size:13.5px"><input type="checkbox" id="ek-mic" style="width:auto" checked> Uključi mikrofon (korisnici vas čuju)</label></div>
     <div class="mft"><button class="btn bs" onclick="closeM('mo-pl')">Odustani</button><button class="btn bp" onclick="ekStart()"><i class="ti ti-screen-share"></i> Odaberi ekran i počni</button></div>`;
   openM('mo-pl');
 }
+function ekZaPrikazi(){ const o=document.querySelector('input[name=ek-za]:checked')?.value==='odabrani'; document.getElementById('ek-za-lista').style.display=o?'':'none'; }
+function ekZaGrupa(f){ const K=window._ekK||[]; document.querySelectorAll('.ek-za').forEach(c=>{ const k=K.find(x=>x.id===c.value); if(k&&f(k)) c.checked=true; }); }
+function ekZaFilter(t){ t=(t||'').toLowerCase(); document.querySelectorAll('.ek-zl').forEach(l=>l.style.display=l.dataset.n.includes(t)?'':'none'); }
+function ekKaoOdabran(){ const id=document.getElementById('ek-kao').value; if(!id) return;
+  document.querySelector('input[name=ek-za][value=odabrani]').checked=true; ekZaPrikazi();
+  const c=document.querySelector(`.ek-za[value="${id}"]`); if(c) c.checked=true; }
 async function ekStart(){
-  const mic=document.getElementById('ek-mic')?.checked; closeM('mo-pl');
+  const mic=document.getElementById('ek-mic')?.checked, kao=document.getElementById('ek-kao')?.value||'';
+  const odabrani=document.querySelector('input[name=ek-za]:checked')?.value==='odabrani';
+  const lista=odabrani?[...document.querySelectorAll('.ek-za:checked')].map(c=>c.value):null;
+  if(odabrani&&!lista.length){ alert('Odaberite barem jednog korisnika koji može gledati.'); return; }
+  closeM('mo-pl');
   let s; try{ s=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:15},audio:false}); }catch(e){ return; }
   if(mic){ try{ const a=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}); a.getAudioTracks().forEach(t=>s.addTrack(t)); }catch(e){ showToast('Mikrofon nije dostupan – dijeli se samo slika','error'); } }
-  EK.stream=s; EK.peers={}; EK.gled={};
+  EK.stream=s; EK.peers={}; EK.gled={}; EK.lista=lista;
+  if(kao) await ekKao(kao); else if(EK_KAO) await ekKao('');
   s.getVideoTracks()[0].addEventListener('ended',()=>ekZaustavi());
-  ekSpoji(); ekPosalji({t:'start',ime:ekIme()}); ekTraka();
+  ekSpoji(); ekPosalji({t:'start',ime:ekIme(),lista:EK.lista}); ekTraka();
   const b=document.getElementById('btn-ekran'); if(b){ b.innerHTML='<i class="ti ti-screen-share-off"></i> Zaustavi dijeljenje'; b.style.background='#c0392b'; }
 }
 function ekZaustavi(tiho){
@@ -8472,10 +8498,11 @@ async function ekPoruka(p){
   const ja=SB_USER?.id; if(!p.t||p.od===ja) return;
   if(p.za&&p.za!==ja) return;
   switch(p.t){
-    case 'tko': if(EK.stream) ekPosalji({t:'start',ime:ekIme(),za:p.od}); break;
-    case 'start': EK.vod={id:p.od,ime:p.ime||'Administrator'}; if(!EK.gleda) ekPoziv(); break;
+    case 'tko': if(EK.stream&&(!EK.lista||EK.lista.includes(p.od))) ekPosalji({t:'start',ime:ekIme(),za:p.od,lista:EK.lista}); break;
+    case 'start': if(p.lista&&!p.lista.includes(ja)){ if(EK.vod?.id===p.od){ ekGledajKraj(true); EK.vod=null; ekPoziv(); } break; }
+      EK.vod={id:p.od,ime:p.ime||'Administrator'}; if(!EK.gleda) ekPoziv(); break;
     case 'stop': if(EK.vod?.id===p.od){ const g=EK.gleda; ekGledajKraj(true); EK.vod=null; ekPoziv(); if(g) showToast('Dijeljenje ekrana je završeno','success'); } break;
-    case 'join': if(EK.stream) await ekNoviGledatelj(p.od,p.ime); break;
+    case 'join': if(EK.stream&&(!EK.lista||EK.lista.includes(p.od))) await ekNoviGledatelj(p.od,p.ime); break;
     case 'leave': if(EK.peers[p.od]){ try{ EK.peers[p.od].close(); }catch(e){} delete EK.peers[p.od]; delete EK.gled[p.od]; ekTraka(); } break;
     case 'offer': await ekPonuda(p); break;
     case 'answer': { const pc=EK.peers[p.od]; if(pc&&!pc.currentRemoteDescription){ await pc.setRemoteDescription(p.sdp); await ekIceIsprazni(pc); } break; }
@@ -8484,6 +8511,34 @@ async function ekPoruka(p){
 }
 (()=>{ const st=document.createElement('style'); st.textContent='@keyframes ekPuls{0%,100%{opacity:1}50%{opacity:.25}}'; document.head.appendChild(st); })();
 window.addEventListener('beforeunload',()=>{ if(EK.stream) ekPosalji({t:'stop'}); else if(EK.gleda) ekGledajKraj(); });
+
+// ── Prikaz aplikacije kao drugi korisnik (za demonstraciju) ──
+function ekProfil(d){ return EK_APP==='nabava'
+  ?{name:d.name,role:d.uloga_nabava||d.role,access:d.access_nabava||d.access,jedinice:d.jedinice_nabava||d.jedinice_ids||[],pjid:d.prim_jed_nabava??d.prim_jed_id,ovlasti:d.ovlasti_nabava||null}
+  :{name:d.name,role:d.role,vidiStim:d.vidi_stimulacije===true,vidiPrek:d.vidi_prekovremeni===true,vidiPrijevoz:d.vidi_prijevoz===true,jedPregled:d.jedinice_pregled||[],ovlasti:d.ovlasti||null,access:d.access,jedinice:d.jedinice_ids||[],pjid:d.prim_jed_id}; }
+function ekUloga(r){ try{ return EK_APP==='nabava'?nazivUloge(r):nazivUlogeEv(r); }catch(e){ return r; } }
+function ekOsvjeziPrikaz(){
+  const n=CU.name||''; document.getElementById('tN').textContent=n; document.getElementById('tAv').textContent=n.split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase();
+  const tr=document.getElementById('tR'); if(tr) tr.textContent=ekUloga(CU.role);
+  const an=document.getElementById('anav'); if(an) an.style.display=CU.role==='admin'?'block':'none';
+  window._jePratitelj=undefined;
+  try{ if(EK_APP==='nabava') nabPrimijeniOvlasti(); else primijeniOvlastiStim(true); }catch(e){ console.error(e); }
+  ekKaoTraka(); ekSpoji(); sP('dashboard');
+}
+async function ekKao(id){
+  if(!id){ if(!EK_KAO) return; Object.keys(CU).forEach(k=>delete CU[k]); Object.assign(CU,EK_KAO.pravi); EK_KAO=null; ekOsvjeziPrikaz(); return; }
+  const {data,error}=await SB.from('korisnici').select('*').eq('id',id).single();
+  if(error||!data){ showToast('Korisnik nije pronađen','error'); return; }
+  if(!EK_KAO) EK_KAO={pravi:JSON.parse(JSON.stringify(CU))};
+  else { Object.keys(CU).forEach(k=>delete CU[k]); Object.assign(CU,JSON.parse(JSON.stringify(EK_KAO.pravi))); }
+  Object.assign(CU,ekProfil(data)); CU.kao=true; ekOsvjeziPrikaz();
+}
+function ekKaoTraka(){
+  let t=document.getElementById('ek-kao-traka'); if(!EK_KAO){ t?.remove(); return; }
+  if(!t){ t=document.createElement('div'); t.id='ek-kao-traka'; t.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:880;background:#6c3483;color:#fff;border-radius:20px;padding:6px 8px 6px 14px;display:flex;gap:10px;align-items:center;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:94vw'; document.body.appendChild(t); }
+  t.innerHTML=`<i class="ti ti-user-search"></i> Prikaz kao: <b>${hEsc(CU.name||'')}</b> (${hEsc(ekUloga(CU.role))}) <span style="opacity:.8">· promjene se stvarno spremaju</span>
+    <button onclick="ekKao('')" style="background:#fff;color:#6c3483;border:none;border-radius:14px;padding:3px 11px;font-weight:700;cursor:pointer">Vrati se na svoj račun</button>`;
+}
 
 </script>
 </body>
