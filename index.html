@@ -407,7 +407,7 @@ select{cursor:pointer}
         <div class="tbav" id="tAv"></div>
         <div><div style="font-weight:600;font-size:12px" id="tN"></div><div style="font-size:10px;opacity:.65" id="tR"></div></div>
       </div>
-      <button class="btb" id="btn-poruke" onclick="sP('poruke')" title="Poruke i obavijesti" style="margin-right:6px;background:rgba(255,255,255,.15);position:relative"><i class="ti ti-mail"></i> Poruke <span id="por-bdg" style="display:none;background:#dc2626;color:#fff;border-radius:9px;padding:0 6px;font-size:11px;font-weight:700;margin-left:2px"></span></button><button class="btb" id="btn-citaj" onclick="citajTablicu()" title="Čitaj tablicu naglas: Enter = sljedeći red, Backspace = prethodni, R = ponovi, Esc = kraj" style="margin-right:6px;background:rgba(255,255,255,.15)"><i class="ti ti-volume"></i></button><button class="btb" onclick="openChangePwd()" style="margin-right:6px;background:rgba(255,255,255,.15)"><i class="ti ti-key"></i> Lozinka</button><button class="btb" onclick="doLogout()"><i class="ti ti-logout"></i> Odjava</button>
+      <button class="btb" id="btn-ekran" style="display:none;margin-right:6px" onclick="ekPokreni()" title="Prikaži moj ekran korisnicima"><i class="ti ti-screen-share"></i> Prikaži ekran</button><button class="btb" id="btn-poruke" onclick="sP('poruke')" title="Poruke i obavijesti" style="margin-right:6px;background:rgba(255,255,255,.15);position:relative"><i class="ti ti-mail"></i> Poruke <span id="por-bdg" style="display:none;background:#dc2626;color:#fff;border-radius:9px;padding:0 6px;font-size:11px;font-weight:700;margin-left:2px"></span></button><button class="btb" id="btn-citaj" onclick="citajTablicu()" title="Čitaj tablicu naglas: Enter = sljedeći red, Backspace = prethodni, R = ponovi, Esc = kraj" style="margin-right:6px;background:rgba(255,255,255,.15)"><i class="ti ti-volume"></i></button><button class="btb" onclick="openChangePwd()" style="margin-right:6px;background:rgba(255,255,255,.15)"><i class="ti ti-key"></i> Lozinka</button><button class="btb" onclick="doLogout()"><i class="ti ti-logout"></i> Odjava</button>
     </div>
   </div>
   <div id="sb-config-banner" style="display:none">
@@ -2317,6 +2317,7 @@ function nabRazina(k){ return nabRazinaZa(CU,k); }
 function nabRucno(){ const k=window._ovlStr; if(!k||CU?.role==='admin') return null; return CU?.ovlasti?.[k]||null; } // ručno zadana razina za otvorenu stranicu
 function nabPrimijeniOvlasti(){
   setTimeout(()=>{ try{ if(isLive()&&SB_USER?.id) porPokreni(); }catch(e){} },800);
+  setTimeout(()=>{ try{ ekSpoji(); }catch(e){} },900);
   NOVL_KLJUCEVI.forEach(k=>{ const e=document.getElementById('nav-'+k); if(e) e.style.display=(nabRazina(k)==='ne'&&!(k==='pracenje'&&window._jePratitelj))?'none':''; });
   if(window._jePratitelj===undefined&&CU&&SB_USER?.id&&typeof SB!=='undefined'){ window._jePratitelj=false; SB.from('zahtjevi_nabave').select('id').eq('pratitelj_id',SB_USER.id).limit(1).then(r=>{ if(r.data?.length){ window._jePratitelj=true; nabPrimijeniOvlasti(); } }); }
   document.querySelectorAll('.sb .nsg').forEach(g=>{ g.style.display=[...g.querySelectorAll('.ni')].some(n=>n.style.display!=='none')?'':'none'; });
@@ -8358,6 +8359,131 @@ function mobDan(k){ const t=document.querySelector('#uw table.mtb'); if(!t) retu
   window._mobDan=Math.min(n,Math.max(1,(window._mobDan||1)+k)); mobDanPrikazi(); }
 if(typeof loadUF==='function'){ const _loadUF=loadUF; loadUF=function(){ const r=_loadUF.apply(this,arguments); try{ mobUnos(); }catch(e){ console.error(e); } return r; }; }
 { let tm; window.addEventListener('resize',()=>{ clearTimeout(tm); tm=setTimeout(()=>{ try{ mobUnos(); }catch(e){} },250); }); }
+
+// ══ DIJELJENJE EKRANA (administrator prikazuje, korisnici gledaju) ══
+// Slika ide izravno iz preglednika administratora gledateljima (WebRTC); Supabase Realtime služi samo za dogovor spajanja.
+const EK_APP=window.POR_APP||'evidencija';
+const EK_ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]};
+const EK={ch:null,stream:null,peers:{},gled:{},vod:null,pc:null,q:[],gleda:false};
+function ekMozeDijeliti(){ return CU?.role==='admin'&&!!navigator.mediaDevices?.getDisplayMedia; }
+function ekIme(){ return CU?.name||CU?.ime||'Administrator'; }
+function ekPosalji(p){ if(EK.ch) EK.ch.send({type:'broadcast',event:'sig',payload:{...p,od:SB_USER?.id}}); }
+function ekSpoji(){
+  const b=document.getElementById('btn-ekran'); if(b) b.style.display=ekMozeDijeliti()?'':'none';
+  if(EK.ch||!SB_USER?.id) return; try{ if(typeof isLive==='function'&&!isLive()) return; }catch(e){}
+  EK.ch=SB.channel('ekran-'+EK_APP,{config:{private:true,broadcast:{self:false}}});
+  EK.ch.on('broadcast',{event:'sig'},({payload})=>{ try{ ekPoruka(payload||{}); }catch(e){ console.error('ekran',e); } });
+  EK.ch.subscribe(st=>{ if(st==='SUBSCRIBED') ekPosalji({t:'tko'}); });
+  if(!window._ekAuth){ window._ekAuth=1; try{ SB.auth.onAuthStateChange(ev=>{ if(ev==='SIGNED_OUT') ekOdspoji(); }); }catch(e){} }
+}
+function ekOdspoji(){ ekZaustavi(true); ekGledajKraj(true); if(EK.ch){ try{ SB.removeChannel(EK.ch); }catch(e){} EK.ch=null; } }
+function ekIce(pc,c){ if(!c) return; if(pc.remoteDescription) pc.addIceCandidate(c).catch(()=>{}); else (pc._q=pc._q||[]).push(c); }
+async function ekIceIsprazni(pc){ for(const c of pc._q||[]) await pc.addIceCandidate(c).catch(()=>{}); pc._q=[]; }
+
+// ── administrator ──
+function ekPokreni(){
+  if(EK.stream){ ekZaustavi(); return; }
+  if(!ekMozeDijeliti()){ alert('Dijeljenje ekrana radi u Chromeu ili Edgeu na računalu.'); return; }
+  document.getElementById('pl-mo-t').textContent='Prikaži moj ekran korisnicima';
+  document.getElementById('pl-mo-body').innerHTML=`<div class="mb">
+    <p style="margin:0 0 10px">Svi prijavljeni korisnici ove aplikacije dobit će obavijest i moći će gledati vaš ekran. Oni samo gledaju – ne mogu ništa kliknuti.</p>
+    <p style="margin:0 0 12px;font-size:12.5px;color:var(--text2)">Nakon klika preglednik pita <b>što želite dijeliti</b>. Najbolje je odabrati <b>karticu</b> s aplikacijom (tada se ne vide druge stvari s vašeg računala).</p>
+    <label style="display:flex;gap:8px;align-items:center;font-size:13.5px"><input type="checkbox" id="ek-mic" style="width:auto" checked> Uključi mikrofon (korisnici vas čuju)</label></div>
+    <div class="mft"><button class="btn bs" onclick="closeM('mo-pl')">Odustani</button><button class="btn bp" onclick="ekStart()"><i class="ti ti-screen-share"></i> Odaberi ekran i počni</button></div>`;
+  openM('mo-pl');
+}
+async function ekStart(){
+  const mic=document.getElementById('ek-mic')?.checked; closeM('mo-pl');
+  let s; try{ s=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:15},audio:false}); }catch(e){ return; }
+  if(mic){ try{ const a=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}); a.getAudioTracks().forEach(t=>s.addTrack(t)); }catch(e){ showToast('Mikrofon nije dostupan – dijeli se samo slika','error'); } }
+  EK.stream=s; EK.peers={}; EK.gled={};
+  s.getVideoTracks()[0].addEventListener('ended',()=>ekZaustavi());
+  ekSpoji(); ekPosalji({t:'start',ime:ekIme()}); ekTraka();
+  const b=document.getElementById('btn-ekran'); if(b){ b.innerHTML='<i class="ti ti-screen-share-off"></i> Zaustavi dijeljenje'; b.style.background='#c0392b'; }
+}
+function ekZaustavi(tiho){
+  if(!EK.stream) return;
+  Object.values(EK.peers).forEach(pc=>{ try{ pc.close(); }catch(e){} }); EK.peers={}; EK.gled={};
+  EK.stream.getTracks().forEach(t=>t.stop()); EK.stream=null;
+  if(!tiho) ekPosalji({t:'stop'});
+  document.getElementById('ek-traka')?.remove();
+  const b=document.getElementById('btn-ekran'); if(b){ b.innerHTML='<i class="ti ti-screen-share"></i> Prikaži ekran'; b.style.background=''; }
+}
+function ekTraka(){
+  let t=document.getElementById('ek-traka');
+  if(!EK.stream){ t?.remove(); return; }
+  if(!t){ t=document.createElement('div'); t.id='ek-traka'; t.style.cssText='position:fixed;left:14px;bottom:14px;z-index:900;background:#c0392b;color:#fff;border-radius:22px;padding:8px 10px 8px 14px;display:flex;gap:10px;align-items:center;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.25)'; document.body.appendChild(t); }
+  const im=Object.values(EK.gled);
+  t.innerHTML=`<span style="width:9px;height:9px;border-radius:50%;background:#fff;animation:ekPuls 1.2s infinite"></span> Dijelite ekran · gleda: <b title="${hEsc(im.join(', '))}">${im.length}</b>${im.length?` <span style="opacity:.85;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">(${hEsc(im.join(', '))})</span>`:''}
+    <button onclick="ekZaustavi()" style="background:#fff;color:#c0392b;border:none;border-radius:14px;padding:4px 12px;font-weight:700;cursor:pointer">Zaustavi</button>`;
+}
+async function ekNoviGledatelj(id,ime){
+  if(!EK.stream) return;
+  try{ EK.peers[id]?.close(); }catch(e){}
+  const pc=new RTCPeerConnection(EK_ICE); EK.peers[id]=pc; EK.gled[id]=ime||'korisnik'; ekTraka();
+  EK.stream.getTracks().forEach(t=>pc.addTrack(t,EK.stream));
+  pc.onicecandidate=e=>{ if(e.candidate) ekPosalji({t:'ice',za:id,c:e.candidate.toJSON()}); };
+  pc.onconnectionstatechange=()=>{ if(['failed','closed','disconnected'].includes(pc.connectionState)&&EK.peers[id]===pc){ if(pc.connectionState!=='disconnected'){ delete EK.peers[id]; delete EK.gled[id]; ekTraka(); } } };
+  const o=await pc.createOffer(); await pc.setLocalDescription(o);
+  ekPosalji({t:'offer',za:id,sdp:pc.localDescription.toJSON()});
+}
+
+// ── gledatelj ──
+function ekPoziv(){
+  let p=document.getElementById('ek-poziv'); if(!EK.vod||EK.gleda){ p?.remove(); return; }
+  if(!p){ p=document.createElement('div'); p.id='ek-poziv'; p.style.cssText='position:fixed;right:14px;bottom:14px;z-index:900;background:var(--bg2,#fff);border:2px solid #2d6b0f;border-radius:12px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:320px;font-size:13.5px'; document.body.appendChild(p); }
+  p.innerHTML=`<div style="font-weight:700;margin-bottom:6px"><i class="ti ti-screen-share"></i> ${hEsc(EK.vod.ime)} prikazuje svoj ekran</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn bs" onclick="document.getElementById('ek-poziv').remove()">Ne sada</button><button class="btn bp" onclick="ekGledaj()"><i class="ti ti-eye"></i> Gledaj</button></div>`;
+}
+function ekGledaj(){
+  if(!EK.vod) return; EK.gleda=true; document.getElementById('ek-poziv')?.remove();
+  let o=document.getElementById('ek-prozor');
+  if(!o){ o=document.createElement('div'); o.id='ek-prozor'; o.style.cssText='position:fixed;inset:0;z-index:950;background:#111;display:flex;flex-direction:column'; document.body.appendChild(o); }
+  o.innerHTML=`<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:#222;color:#fff;font-size:13.5px">
+      <span style="width:9px;height:9px;border-radius:50%;background:#e74c3c;animation:ekPuls 1.2s infinite"></span>
+      <span style="flex:1">Gledate ekran: <b>${hEsc(EK.vod.ime)}</b> <span id="ek-stanje" style="opacity:.7">– spajanje…</span></span>
+      <button class="btn bs" onclick="ekCijeli()"><i class="ti ti-maximize"></i> Cijeli zaslon</button>
+      <button class="btn bs" onclick="ekGledajKraj()"><i class="ti ti-x"></i> Zatvori</button></div>
+    <video id="ek-video" autoplay playsinline style="flex:1;width:100%;min-height:0;object-fit:contain;background:#111"></video>`;
+  ekPosalji({t:'join',za:EK.vod.id,ime:ekIme()});
+  clearTimeout(EK._tm); EK._tm=setTimeout(()=>{ const s=document.getElementById('ek-stanje'); if(s&&/spajanje/.test(s.textContent)) s.textContent='– veza se ne uspostavlja. Provjerite internet ili pokušajte ponovno.'; },20000);
+}
+function ekCijeli(){ const v=document.getElementById('ek-video'); (v?.requestFullscreen||v?.webkitEnterFullscreen)?.call(v); }
+function ekGledajKraj(tiho){
+  const bio=EK.gleda; EK.gleda=false;
+  if(EK.pc){ try{ EK.pc.close(); }catch(e){} EK.pc=null; }
+  document.getElementById('ek-prozor')?.remove();
+  if(bio&&!tiho&&EK.vod) ekPosalji({t:'leave',za:EK.vod.id});
+}
+async function ekPonuda(p){
+  if(!EK.gleda||p.od!==EK.vod?.id) return;
+  if(EK.pc){ try{ EK.pc.close(); }catch(e){} }
+  const pc=new RTCPeerConnection(EK_ICE); EK.pc=pc;
+  pc.ontrack=e=>{ const v=document.getElementById('ek-video'); if(v&&v.srcObject!==e.streams[0]){ v.srcObject=e.streams[0]; v.play?.().catch(()=>{}); } const s=document.getElementById('ek-stanje'); if(s) s.textContent=''; };
+  pc.onicecandidate=e=>{ if(e.candidate) ekPosalji({t:'ice',za:p.od,c:e.candidate.toJSON()}); };
+  pc.onconnectionstatechange=()=>{ const s=document.getElementById('ek-stanje'); if(s&&pc.connectionState==='failed') s.textContent='– veza je prekinuta'; };
+  await pc.setRemoteDescription(p.sdp); await ekIceIsprazni(pc);
+  const a=await pc.createAnswer(); await pc.setLocalDescription(a);
+  ekPosalji({t:'answer',za:p.od,sdp:pc.localDescription.toJSON()});
+}
+
+// ── poruke kanala ──
+async function ekPoruka(p){
+  const ja=SB_USER?.id; if(!p.t||p.od===ja) return;
+  if(p.za&&p.za!==ja) return;
+  switch(p.t){
+    case 'tko': if(EK.stream) ekPosalji({t:'start',ime:ekIme(),za:p.od}); break;
+    case 'start': EK.vod={id:p.od,ime:p.ime||'Administrator'}; if(!EK.gleda) ekPoziv(); break;
+    case 'stop': if(EK.vod?.id===p.od){ const g=EK.gleda; ekGledajKraj(true); EK.vod=null; ekPoziv(); if(g) showToast('Dijeljenje ekrana je završeno','success'); } break;
+    case 'join': if(EK.stream) await ekNoviGledatelj(p.od,p.ime); break;
+    case 'leave': if(EK.peers[p.od]){ try{ EK.peers[p.od].close(); }catch(e){} delete EK.peers[p.od]; delete EK.gled[p.od]; ekTraka(); } break;
+    case 'offer': await ekPonuda(p); break;
+    case 'answer': { const pc=EK.peers[p.od]; if(pc&&!pc.currentRemoteDescription){ await pc.setRemoteDescription(p.sdp); await ekIceIsprazni(pc); } break; }
+    case 'ice': { const pc=EK.stream?EK.peers[p.od]:(EK.vod?.id===p.od?EK.pc:null); if(pc) ekIce(pc,p.c); break; }
+  }
+}
+(()=>{ const st=document.createElement('style'); st.textContent='@keyframes ekPuls{0%,100%{opacity:1}50%{opacity:.25}}'; document.head.appendChild(st); })();
+window.addEventListener('beforeunload',()=>{ if(EK.stream) ekPosalji({t:'stop'}); else if(EK.gleda) ekGledajKraj(); });
 
 </script>
 </body>
