@@ -1436,9 +1436,9 @@ select{cursor:pointer}
     <div class="mb">
       <div style="font-size:12.5px;color:var(--text2);margin-bottom:10px">Za ugovor koji je sklopljen izvan aplikacije (npr. po planu 2026.), a treba ga pratiti. Nakon ovog koraka upisuješ dobavljača, vrijednost, rok i priloge, a zatim dodijeliš pratitelja.</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <div class="fg" style="margin:0"><label class="fl">Plan nabave (godina) <span class="req">*</span></label><select id="ur-god"></select></div>
+        <div class="fg" style="margin:0"><label class="fl">Plan nabave (godina) <span class="req">*</span></label><select id="ur-god" onchange="urPlanUcitaj()"></select></div>
         <div class="fg" style="margin:0"><label class="fl">Vrsta</label><select id="ur-vrsta"><option value="roba">Roba</option><option value="usluga">Usluga</option><option value="radovi">Radovi</option></select></div>
-        <div class="fg" style="margin:0;grid-column:1/-1"><label class="fl">Predmet nabave <span class="req">*</span></label><input type="text" id="ur-predmet" placeholder="npr. BABY PLANTS"></div>
+        <div class="fg" style="margin:0;grid-column:1/-1"><label class="fl">Predmet nabave <span class="req">*</span></label><input type="text" id="ur-predmet" autocomplete="off" placeholder="počni pisati naziv ili broj iz plana, npr. BABY ili 3-2026" oninput="urPlanUpis()" onfocus="urPlanPrikazi()"><div id="ur-prij" style="display:none;border:1px solid var(--border);border-radius:8px;margin-top:4px;max-height:210px;overflow-y:auto;background:var(--bg)"></div><div id="ur-pinfo" style="font-size:12px;margin-top:5px"></div></div>
         <div class="fg" style="margin:0"><label class="fl">Ustrojstvena jedinica <span class="req">*</span></label><select id="ur-jed"></select></div>
         <div class="fg" style="margin:0"><label class="fl">Procijenjena vrijednost (EUR bez PDV-a)</label><input type="number" id="ur-pv" step="0.01" min="0"></div>
         <div class="fg" style="margin:0"><label class="fl">Klasa</label><input type="text" id="ur-klasa" value="007-01/12-01/95"></div>
@@ -5404,7 +5404,7 @@ async function osvjeziNarPlanDropdown(){
   const {data:planVerz}=await SB.from('plan_nabave_verzije').select('verzija').eq('godina',planGod).order('verzija',{ascending:false}).limit(1);
   const najnovijaVerz=planVerz?.[0]?.verzija;
   let planStavke=[];
-  if(najnovijaVerz){
+  if(najnovijaVerz!=null){
     const {data}=await SB.from('plan_nabave').select('id,predmet_nabave').eq('godina',planGod).eq('verzija',najnovijaVerz).order('redni_broj');
     planStavke=data||[];
   }
@@ -6251,7 +6251,7 @@ async function otvoriPostupakZN(id){
   const v=(i,x)=>document.getElementById(i).value=x==null?'':x;
   v('zu-eojn',z.eojn_broj); v('zu-datum',z.datum_postupka); v('zu-dob',z.dobavljac_naziv); v('zu-oib',z.dobavljac_oib);
   v('zu-ubroj',z.ugovor_broj); v('zu-udatum',z.ugovor_datum); v('zu-vrijednost',z.ugovor_vrijednost); v('zu-do',z.ugovor_do); v('zu-nap',z.napomena_postupka); v('zu-status',z.ugovor_status||'na_snazi'); v('zu-prekid',z.prekid_datum); v('zu-razlog',z.prekid_razlog);
-  document.getElementById('zu-plan').innerHTML='<option value="">— odaberi stavku plana —</option>'+(window._planAktivne||[]).map(p=>`<option value="${p.id}" ${String(z.plan_stavka_id)===String(p.id)?'selected':''}>${znEsc(p.label)}</option>`).join('');
+  document.getElementById('zu-plan').innerHTML='<option value="">— odaberi stavku plana —</option>'+(window._planAktivne||[]).map(p=>`<option value="${p.id}" ${(String(z.plan_stavka_id)===String(p.id)||(z.plan_stavka_id&&Object.values(window._planIstiPredmet||{}).some(a=>a.includes(z.plan_stavka_id)&&a.includes(p.id))))?'selected':''}>${znEsc(p.label)}</option>`).join('');
   document.getElementById('zu-al').innerHTML='';
   renderZnUgPrilozi(); openM('mo-zn-ug');
 }
@@ -6589,19 +6589,84 @@ function ugRucnoOtvori(){
   document.getElementById('ur-god').innerHTML=[g-1,g,g+1].map(x=>`<option value="${x}" ${x===ak?'selected':''}>${x}.</option>`).join('');
   document.getElementById('ur-jed').innerHTML='<option value="">— odaberi —</option>'+DB.jedinice.map(j=>`<option value="${j.id}">${znEsc(j.name)}</option>`).join('');
   ['ur-predmet','ur-pv','ur-urbroj'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('ur-prij').style.display='none'; urPlanUcitaj();
   document.getElementById('ur-klasa').value='007-01/12-01/95'; document.getElementById('ur-al').innerHTML='';
   openM('mo-ug-rucno');
+}
+// Prijedlozi iz zadnje verzije plana odabrane godine
+const urNorm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/\s+/g,' ').trim();
+async function zadnjaVerzijaPlana(god){
+  const {data,error}=await SB.from('plan_nabave_verzije').select('verzija').eq('godina',god).order('verzija',{ascending:false}).limit(1);
+  if(error) throw error;
+  return data&&data.length?data[0].verzija:null;
+}
+async function urPlanUcitaj(){
+  const god=parseInt(document.getElementById('ur-god').value), inf=document.getElementById('ur-pinfo');
+  window._urPlan=null; window._urSel=null; document.getElementById('ur-prij').style.display='none';
+  inf.innerHTML='<span style="color:var(--text2)">Učitavam plan '+god+'.…</span>';
+  try{
+    const v=await zadnjaVerzijaPlana(god); let st=[];
+    if(v!=null){ const {data,error}=await SB.from('plan_nabave').select('*').eq('godina',god).eq('verzija',v).order('redni_broj',{ascending:true,nullsFirst:false}); if(error) throw error; st=data||[]; }
+    if(parseInt(document.getElementById('ur-god').value)!==god) return;
+    window._urPlan={god,v,st}; urPlanInfo();
+    if(document.activeElement===document.getElementById('ur-predmet')) urPlanPrikazi();
+  }catch(e){ inf.innerHTML='<span style="color:#c0392b">Plan nije učitan: '+znEsc(e.message)+'</span>'; }
+}
+function urPlanUpis(){ window._urSel=null; urPlanPrikazi(); urPlanInfo(); }
+function urPlanPrikazi(){
+  const el=document.getElementById('ur-prij'), P=window._urPlan; if(!P||!P.st.length){ el.style.display='none'; return; }
+  const rij=urNorm(document.getElementById('ur-predmet').value).split(' ').filter(Boolean);
+  const L=P.st.filter(x=>{ const t=urNorm((x.evidencijski_broj||'')+' '+x.predmet_nabave); return rij.every(r=>t.includes(r)); });
+  if(window._urSel||!L.length){ el.style.display='none'; return; }
+  el.innerHTML=L.map(x=>`<div onmousedown="event.preventDefault();urPlanOdaberi(${x.id})" style="padding:8px 10px;cursor:pointer;border-bottom:1px solid var(--border);font-size:12.5px" onmouseover="this.style.background='var(--bg3)'" onmouseout="this.style.background=''"><b>${znEsc(x.evidencijski_broj||x.redni_broj||'dopuna')}</b> · ${znEsc(x.predmet_nabave)} <span style="color:var(--text2)">· ${fmtEUR(x.procijenjena_vrijednost)}</span></div>`).join('');
+  el.style.display='block'; el.scrollTop=0;
+}
+function urPlanOdaberi(id){
+  const x=window._urPlan?.st.find(y=>y.id===id); if(!x) return;
+  window._urSel=x; document.getElementById('ur-predmet').value=x.predmet_nabave;
+  if(['roba','usluga','radovi'].includes(x.vrsta)) document.getElementById('ur-vrsta').value=x.vrsta;
+  document.getElementById('ur-pv').value=x.procijenjena_vrijednost??'';
+  document.getElementById('ur-prij').style.display='none'; urPlanInfo();
+}
+function urPlanStavka(){ const P=window._urPlan; if(window._urSel) return window._urSel; const k=urNorm(document.getElementById('ur-predmet').value); return k&&P?P.st.find(x=>urNorm(x.predmet_nabave)===k)||null:null; }
+function urPlanInfo(){
+  const el=document.getElementById('ur-pinfo'), P=window._urPlan; if(!P) return;
+  const t=document.getElementById('ur-predmet').value.trim(), x=urPlanStavka();
+  if(x) el.innerHTML=`<span style="color:#22863a"><i class="ti ti-check"></i> Iz plana ${P.god}. (verzija ${P.v}): <b>${znEsc(x.evidencijski_broj||x.redni_broj||'dopuna')}</b> · procijenjeno ${fmtEUR(x.procijenjena_vrijednost)}</span>`;
+  else if(t) el.innerHTML=`<span style="color:#b26a00"><i class="ti ti-alert-triangle"></i> Nije odabrano iz plana ${P.god}. Ako nastaviš, predmet se dodaje u plan kao <b>dopuna s oznakom „Unijeti u EOJN”</b>.</span>`;
+  else el.innerHTML=`<span style="color:var(--text2)">${P.st.length?`Plan ${P.god}., verzija ${P.v}: ${P.st.length} stavki. Počni pisati pa odaberi s popisa.`:`Plan za ${P.god}. još nije uvezen. Predmet možeš upisati ručno.`}</span>`;
+}
+// Doda predmet u zadnju verziju plana kao dopunu koju treba unijeti u EOJN
+async function planDodajDopunu(god,predmet,vrsta,pv){
+  let v=await zadnjaVerzijaPlana(god);
+  if(v==null){ v=0; const {error}=await SB.from('plan_nabave_verzije').insert({godina:god,verzija:0,napomena:'Dopune upisane prije uvoza plana',created_by:SB_USER?.id}); if(error) throw error; }
+  const {data,error}=await SB.from('plan_nabave').insert({godina:god,verzija:v,predmet_nabave:predmet,vrsta,procijenjena_vrijednost:pv||0,status:'planirano',napomena:'Dopuna iz aplikacije – unijeti u EOJN',eojn_dopuna:true,created_by:SB_USER?.id,updated_at:new Date().toISOString()}).select().single();
+  if(error) throw error;
+  return data;
+}
+async function planEojnUneseno(id){
+  const {data:x}=await SB.from('plan_nabave').select('id,predmet_nabave,evidencijski_broj').eq('id',id).single(); if(!x) return;
+  const br=prompt(`Stavka „${x.predmet_nabave}” unesena je u EOJN?\n\nUpiši evidencijski broj iz EOJN-a (može i prazno):`,x.evidencijski_broj||''); if(br===null) return;
+  const {error}=await SB.from('plan_nabave').update({eojn_dopuna:false,evidencijski_broj:br.trim()||null,napomena:'Dopuna iz aplikacije – unesena u EOJN',updated_at:new Date().toISOString()}).eq('id',id);
+  if(error){ showToast('Greška: '+error.message,'error'); return; }
+  showToast('✅ Označeno kao uneseno u EOJN','success'); loadPlanNabave();
 }
 async function ugRucnoSpremi(){
   const al=document.getElementById('ur-al'), g=i=>document.getElementById(i).value.trim();
   const god=parseInt(g('ur-god')), predmet=g('ur-predmet'), jed=parseInt(g('ur-jed'));
   if(!predmet||!jed){ al.innerHTML='<div class="al ald">Upiši predmet i odaberi ustrojstvenu jedinicu.</div>'; return; }
+  if(!window._urPlan||window._urPlan.god!==god){ al.innerHTML='<div class="al ald">Plan nabave se još učitava. Pričekaj trenutak i pokušaj ponovno.</div>'; return; }
+  if(window._urSnima) return;
+  let pst=urPlanStavka();
+  if(!pst&&!confirm(`Predmeta „${predmet}” nema u planu nabave ${god}.\n\nDodat će se u plan kao dopuna s oznakom „Unijeti u EOJN”. Nastaviti?`)) return;
+  window._urSnima=true;
   al.innerHTML='<div class="al ali"><i class="ti ti-loader-2"></i> Snimanje...</div>';
   try{
+    if(!pst){ pst=await planDodajDopunu(god,predmet,g('ur-vrsta'),parseFloat(g('ur-pv'))||0); window._urPlan.st.push(pst); window._urSel=pst; }
     const now=new Date().toISOString(), broj=await nextZnBroj(god);
     const ur=g('ur-urbroj'), kl=g('ur-klasa');
     const {data,error}=await SB.from('zahtjevi_nabave').insert({broj,godina:god,datum:now.slice(0,10),jedinica_id:jed,vrsta:g('ur-vrsta'),predmet,opis:predmet,
-      procijenjena_vrijednost:parseFloat(g('ur-pv'))||null,obrazlozenje:'Ugovor upisan ručno – sklopljen izvan aplikacije',status:'odobren',
+      procijenjena_vrijednost:parseFloat(g('ur-pv'))||null,plan_stavka_id:pst.id,obrazlozenje:'Ugovor upisan ručno – sklopljen izvan aplikacije',status:'odobren',
       zatrazio_ime:CU?.name||'',odobrio_ime:'Ručni upis ugovora',datum_odobrenja:now,created_by:SB_USER?.id,
       odluka_podaci:(ur||kl)?{klasa:kl,urbroj:ur,predmet,rucno:true}:null}).select().single();
     if(error) throw error;
@@ -6609,6 +6674,7 @@ async function ugRucnoSpremi(){
     closeM('mo-ug-rucno');
     await otvoriPostupakZN(data.id);
   }catch(e){ al.innerHTML=`<div class="al ald">Greška: ${znEsc(e.message)}</div>`; }
+  finally{ window._urSnima=false; }
 }
 async function loadUgovori(){
   { const b=document.getElementById('btn-ug-rucno'); if(b) b.style.display=canVoditiPostupak()?'':'none'; }
@@ -7155,13 +7221,19 @@ async function rDashUpozorenja(){
     if(canVoditiPostupak()){ const o=L.filter(z=>z.status==='odobren'); if(o.length) add('amb','ti-gavel',`<b>${o.length}</b> odobren${o.length===1?'i zahtjev čeka':'ih zahtjeva čeka'} provedbu postupka i upis ugovora`,'zahtjevi-nabave'); }
     if(canOdluka()){ const o=L.filter(z=>z.status==='odobren'&&!z.odluka_podaci&&parseFloat(z.procijenjena_vrijednost)!==0); if(o.length) add('blu','ti-file-certificate',`<b>${o.length}</b> odobren${o.length===1?'i zahtjev nema':'ih zahtjeva nema'} internu odluku o pokretanju postupka`,'odluke'); }
     if(vidiUg){
-      const ug=L.filter(z=>z.status==='proveden'&&(z.ugovor_status||'na_snazi')==='na_snazi'&&z.ugovor_do);
+      const {data:sviUg}=await SB.from('zahtjevi_nabave').select('id,broj,status,ugovor_do,ugovor_status').eq('status','proveden');
+      const ug=(sviUg||[]).filter(z=>z.status==='proveden'&&(z.ugovor_status||'na_snazi')==='na_snazi'&&z.ugovor_do);
       let ist=ug.filter(z=>{const d=dani(z.ugovor_do);return d>=0&&d<=60;}), pro=ug.filter(z=>dani(z.ugovor_do)<0);
       if(ug.length){ const {data:ax}=await SB.from('zahtjevi_nabave_aneksi').select('zahtjev_id,novi_rok,id').not('novi_rok','is',null).order('id'); const rok={}; (ax||[]).forEach(a=>rok[a.zahtjev_id]=a.novi_rok); const eff=z=>rok[z.id]||z.ugovor_do; ist=ug.filter(z=>{const d=dani(eff(z));return d>=0&&d<=60;}); pro=ug.filter(z=>dani(eff(z))<0); }
       if(pro.length) add('red','ti-calendar-x',`<b>${pro.length}</b> ugovor${pro.length===1?' je istekao':'a je isteklo'}, a status je još „na snazi“: ${pro.slice(0,3).map(z=>znEsc(z.broj)).join(', ')}`,'ugovori');
       if(ist.length) add('amb','ti-calendar-time',`<b>${ist.length}</b> ugovor${ist.length===1?' ističe':'a ističe'} u sljedećih 60 dana: ${ist.slice(0,3).map(z=>znEsc(z.broj)).join(', ')}`,'ugovori');
     }
   }catch(e){}
+  if(canVoditiPostupak()||canProcessNabava()){ try{
+    for(const gg of [god-1,god]){ const v=await zadnjaVerzijaPlana(gg); if(v==null) continue;
+      const {data:dp}=await SB.from('plan_nabave').select('id,predmet_nabave').eq('godina',gg).eq('verzija',v).eq('eojn_dopuna',true);
+      if(dp?.length) add('amb','ti-clipboard-plus',`Dopune plana ${gg}. koje treba unijeti u EOJN: <b>${dp.length}</b> (${dp.slice(0,3).map(x=>znEsc(x.predmet_nabave)).join(', ')})`,'plan-nabave'); }
+  }catch(e){} }
   // 2. računi koji kasne
   try{
     const mk=async(tab,fk)=>{ const {data}=await SB.from(tab).select(`id,${fk},rok_placanja,placeno,iznos_bez_pdv`).eq('placeno',false).not('rok_placanja','is',null); return data||[]; };
@@ -7873,7 +7945,9 @@ async function loadPlanNabave(){
 
     if(!filtered.length){ el.innerHTML='<div class="empty"><i class="ti ti-clipboard-list"></i><p>Nema stavki plana za odabranu godinu/status.</p></div>'; return; }
 
-    el.innerHTML=`<div class="tw"><table><thead><tr>
+    const brDop=filtered.filter(s=>s.eojn_dopuna).length;
+    if(brDop) filtered.sort((a,b)=>(b.eojn_dopuna?1:0)-(a.eojn_dopuna?1:0));
+    el.innerHTML=(brDop?`<div class="al alw"><i class="ti ti-alert-triangle"></i> Dopune koje još treba unijeti u EOJN: <b>${brDop}</b>. Prikazane su na vrhu popisa.</div>`:'')+`<div class="tw"><table><thead><tr>
       <th>RB.</th><th>Evid. broj</th><th>Predmet nabave</th><th>Vrsta</th><th>Postupak</th><th>Početak</th>
       <th>Procijenjeno</th><th>Realizirano</th><th>%</th><th>Status</th><th>Akcije</th>
     </tr></thead><tbody>
@@ -7883,7 +7957,7 @@ async function loadPlanNabave(){
       return `<tr>
         <td>${s.redni_broj||'–'}</td>
         <td style="font-size:12px">${s.evidencijski_broj||'–'}</td>
-        <td style="font-weight:500">${s.predmet_nabave}</td>
+        <td style="font-weight:500">${s.predmet_nabave}${s.eojn_dopuna?'<div><span class="bdg bam" style="margin-top:3px"><i class="ti ti-alert-triangle"></i> Dopuna – unijeti u EOJN</span>'+((canProcessNabava()||canVoditiPostupak())?`<div><button class="btn bsm bp" style="margin-top:5px" onclick="planEojnUneseno(${s.id})" title="Označi da je stavka unesena u EOJN">Uneseno u EOJN</button></div>`:'')+'</div>':''}</td>
         <td>${s.vrsta||'roba'}</td>
         <td style="font-size:12px">${s.vrsta_postupka||'–'}</td>
         <td style="font-size:12px">${s.planirani_pocetak||'–'}</td>
@@ -7937,7 +8011,7 @@ async function editPlanStavka(id){
   window._planEdit=id;
   document.getElementById('plan-modal-title').textContent='Uredi stavku plana';
   document.getElementById('plan-godina').value=s.godina;
-  document.getElementById('plan-verzija').value=s.verzija||1;
+  document.getElementById('plan-verzija').value=s.verzija??1;
   document.getElementById('plan-rbr').value=s.redni_broj||'';
   document.getElementById('plan-evbr').value=s.evidencijski_broj||'';
   document.getElementById('plan-predmet').value=s.predmet_nabave||'';
@@ -7962,7 +8036,7 @@ async function savePlanStavka(){
   if(!predmet){ document.getElementById('plan-al').innerHTML='<div class="al ald">Predmet nabave je obavezan!</div>'; return; }
   const payload={
     godina:parseInt(document.getElementById('plan-godina').value)||2026,
-    verzija:parseInt(document.getElementById('plan-verzija').value)||1,
+    verzija:(x=>isNaN(x)?1:x)(parseInt(document.getElementById('plan-verzija').value)),
     redni_broj:parseInt(document.getElementById('plan-rbr').value)||null,
     evidencijski_broj:document.getElementById('plan-evbr').value.trim(),
     predmet_nabave:predmet,
@@ -8096,6 +8170,7 @@ async function uvezPlanNabave(){
     const {data:postojeca}=await SB.from('plan_nabave_verzije').select('id').eq('godina',godina).eq('verzija',verzija).maybeSingle();
     if(postojeca){ throw new Error(`Verzija ${verzija} za ${godina}. već postoji. Odaberi drugi broj verzije.`); }
 
+    window._uvozPreth=await zadnjaVerzijaPlana(godina);
     await SB.from('plan_nabave_verzije').insert({godina,verzija,datum_donosenja:datum,napomena,created_by:SB_USER?.id});
 
     const payload=redovi.map(r=>{
@@ -8123,13 +8198,19 @@ async function uvezPlanNabave(){
       };
     }).filter(p=>p.predmet_nabave);
 
+    // dopune iz prethodne verzije kojih još nema u EOJN-u prenose se u novu verziju
+    let prenes=0;
+    { const {data:sd,error:se}=await SB.from('plan_nabave').select('*').eq('godina',godina).eq('eojn_dopuna',true).order('verzija',{ascending:false}); if(se) throw se;
+      const pv=(sd||[]).filter(x=>x.verzija!==verzija), mx=pv.length?pv[0].verzija:null, ima=new Set(payload.map(x=>planKey(x.predmet_nabave)));
+      payload.forEach(x=>x.eojn_dopuna=false);
+      pv.filter(x=>x.verzija===mx&&mx===window._uvozPreth&&!ima.has(planKey(x.predmet_nabave))).forEach(x=>{ const {id,...o}=x; payload.push({...o,verzija,updated_at:new Date().toISOString()}); prenes++; }); }
     for(let i=0;i<payload.length;i+=50){
       const {error}=await SB.from('plan_nabave').insert(payload.slice(i,i+50));
       if(error) throw error;
     }
 
     closeM('mo-plan-uvoz');
-    showToast(`✅ Uvezeno ${payload.length} stavki (verzija ${verzija})!`,'success');
+    showToast(`✅ Uvezeno ${payload.length-prenes} stavki (verzija ${verzija})`+(prenes?`, preneseno dopuna za EOJN: ${prenes}`:'')+'!','success');
     if(window.AKTIVNA_GODINA!==godina){ postaviGlobalnuGodinu(godina); }
     await popuniPlanVerzije();
     document.getElementById('plan-fv').value=verzija;
