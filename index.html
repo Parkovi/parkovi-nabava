@@ -903,7 +903,8 @@ select{cursor:pointer}
       <div class="page" id="page-ugovori">
         <div class="ph">
           <div><div class="pt">Ugovori</div><div class="ps">Sklopljeni ugovori, aneksi i praćenje realizacije. Vide ih samo pratitelj, administrator, direktor i osobe kojima je pristup dodijeljen.</div></div>
-          <button class="btn bs" id="btn-ug-ovlasti" onclick="otvoriUgOvlasti()" style="display:none"><i class="ti ti-user-cog"></i> Ovlasti za plaćanje</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn bp" id="btn-ug-rucno" onclick="ugRucnoOtvori()" style="display:none"><i class="ti ti-plus"></i> Upiši postojeći ugovor</button>
+          <button class="btn bs" id="btn-ug-ovlasti" onclick="otvoriUgOvlasti()" style="display:none"><i class="ti ti-user-cog"></i> Ovlasti za plaćanje</button></div>
         </div>
         <div class="card" style="padding:1rem;margin-bottom:1rem">
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
@@ -1429,6 +1430,25 @@ select{cursor:pointer}
 </div>
 
 <!-- MODAL: Provedeni postupak i ugovor -->
+<div class="mo" id="mo-ug-rucno">
+  <div class="md" style="max-width:560px;width:96%">
+    <div class="mhd"><div class="mtt"><i class="ti ti-file-plus"></i> Upiši postojeći ugovor</div><button class="mcl" onclick="closeM('mo-ug-rucno')">✕</button></div>
+    <div class="mb">
+      <div style="font-size:12.5px;color:var(--text2);margin-bottom:10px">Za ugovor koji je sklopljen izvan aplikacije (npr. po planu 2026.), a treba ga pratiti. Nakon ovog koraka upisuješ dobavljača, vrijednost, rok i priloge, a zatim dodijeliš pratitelja.</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="fg" style="margin:0"><label class="fl">Plan nabave (godina) <span class="req">*</span></label><select id="ur-god"></select></div>
+        <div class="fg" style="margin:0"><label class="fl">Vrsta</label><select id="ur-vrsta"><option value="roba">Roba</option><option value="usluga">Usluga</option><option value="radovi">Radovi</option></select></div>
+        <div class="fg" style="margin:0;grid-column:1/-1"><label class="fl">Predmet nabave <span class="req">*</span></label><input type="text" id="ur-predmet" placeholder="npr. BABY PLANTS"></div>
+        <div class="fg" style="margin:0"><label class="fl">Ustrojstvena jedinica <span class="req">*</span></label><select id="ur-jed"></select></div>
+        <div class="fg" style="margin:0"><label class="fl">Procijenjena vrijednost (EUR bez PDV-a)</label><input type="number" id="ur-pv" step="0.01" min="0"></div>
+        <div class="fg" style="margin:0"><label class="fl">Klasa</label><input type="text" id="ur-klasa" value="007-01/12-01/95"></div>
+        <div class="fg" style="margin:0"><label class="fl">Urudžbeni broj</label><input type="text" id="ur-urbroj" placeholder="npr. 02/26-JN-5"></div>
+      </div>
+      <div id="ur-al" style="margin-top:10px"></div>
+    </div>
+    <div class="mft"><button class="btn bs" onclick="closeM('mo-ug-rucno')">Odustani</button><button class="btn bp" onclick="ugRucnoSpremi()"><i class="ti ti-arrow-right"></i> Dalje – podaci o ugovoru</button></div>
+  </div>
+</div>
 <div class="mo" id="mo-zn-ug">
   <div class="md" style="max-width:820px;width:96%">
     <div class="mhd">
@@ -6224,7 +6244,7 @@ async function otvoriPostupakZN(id){
   const {data:z}=await SB.from('zahtjevi_nabave').select('*').eq('id',id).single();
   const {data:pr}=await SB.from('zahtjevi_nabave_prilozi').select('*').eq('zahtjev_id',id).order('id');
   if(!z) return;
-  await ucitajPlanMapu();
+  await ucitajPlanMapu(z.godina);
   window._znUg=id; window._znUkloni=[];
   window._znPril=(pr||[]).filter(p=>ZN_UG_TIP[p.tip]).map(p=>({id:p.id,tip:p.tip,naziv:p.naziv,url:p.url}));
   document.getElementById('zn-ug-title').textContent='Postupak i ugovor – '+z.broj+' ('+z.predmet+')';
@@ -6562,7 +6582,36 @@ async function setupUgovori(){
   const b=document.getElementById('btn-ug-ovlasti'); if(b) b.style.display=CU?.role==='admin'?'':'none';
   await loadUgovori();
 }
+// ── Ručni upis ugovora sklopljenog izvan aplikacije ──
+function ugRucnoOtvori(){
+  if(!canVoditiPostupak()) return;
+  const g=new Date().getFullYear(), ak=window.AKTIVNA_GODINA;
+  document.getElementById('ur-god').innerHTML=[g-1,g,g+1].map(x=>`<option value="${x}" ${x===ak?'selected':''}>${x}.</option>`).join('');
+  document.getElementById('ur-jed').innerHTML='<option value="">— odaberi —</option>'+DB.jedinice.map(j=>`<option value="${j.id}">${znEsc(j.name)}</option>`).join('');
+  ['ur-predmet','ur-pv','ur-urbroj'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('ur-klasa').value='007-01/12-01/95'; document.getElementById('ur-al').innerHTML='';
+  openM('mo-ug-rucno');
+}
+async function ugRucnoSpremi(){
+  const al=document.getElementById('ur-al'), g=i=>document.getElementById(i).value.trim();
+  const god=parseInt(g('ur-god')), predmet=g('ur-predmet'), jed=parseInt(g('ur-jed'));
+  if(!predmet||!jed){ al.innerHTML='<div class="al ald">Upiši predmet i odaberi ustrojstvenu jedinicu.</div>'; return; }
+  al.innerHTML='<div class="al ali"><i class="ti ti-loader-2"></i> Snimanje...</div>';
+  try{
+    const now=new Date().toISOString(), broj=await nextZnBroj(god);
+    const ur=g('ur-urbroj'), kl=g('ur-klasa');
+    const {data,error}=await SB.from('zahtjevi_nabave').insert({broj,godina:god,datum:now.slice(0,10),jedinica_id:jed,vrsta:g('ur-vrsta'),predmet,opis:predmet,
+      procijenjena_vrijednost:parseFloat(g('ur-pv'))||null,obrazlozenje:'Ugovor upisan ručno – sklopljen izvan aplikacije',status:'odobren',
+      zatrazio_ime:CU?.name||'',odobrio_ime:'Ručni upis ugovora',datum_odobrenja:now,created_by:SB_USER?.id,
+      odluka_podaci:(ur||kl)?{klasa:kl,urbroj:ur,predmet,rucno:true}:null}).select().single();
+    if(error) throw error;
+    try{ await logN('zahtjev_nabave',data.id,broj,'Ručno upisan postojeći ugovor'); }catch(e){}
+    closeM('mo-ug-rucno');
+    await otvoriPostupakZN(data.id);
+  }catch(e){ al.innerHTML=`<div class="al ald">Greška: ${znEsc(e.message)}</div>`; }
+}
 async function loadUgovori(){
+  { const b=document.getElementById('btn-ug-rucno'); if(b) b.style.display=canVoditiPostupak()?'':'none'; }
   const el=document.getElementById('ug-list'); if(!el) return;
   el.innerHTML='<div class="empty"><i class="ti ti-loader-2"></i><p>Učitavam...</p></div>';
   try{
@@ -7235,8 +7284,8 @@ async function ucitajPlanRealizaciju(god){
   }catch(e){console.warn('Ugovori u planu:',e);}
   return {sum,det};
 }
-async function ucitajPlanMapu(){
-  const god=window.AKTIVNA_GODINA;
+async function ucitajPlanMapu(godIn){
+  const god=godIn||window.AKTIVNA_GODINA;
   const {data:all}=await SB.from('plan_nabave').select('id,verzija,redni_broj,predmet_nabave').eq('godina',god).order('redni_broj');
   const rows=all||[];
   const lbl=p=>(p.redni_broj?p.redni_broj+'. ':'')+p.predmet_nabave;
